@@ -23,6 +23,7 @@ echo "scene_agents: $(echo "$SCENE_NODES" | jq -r '[.nodes[]?.tag // .nodes[]?.s
 ```
 - 从 payload/context 提取 `skill_path`（被检查 skill 目录）；缺失 → `grape issues clarify --issue_id ${GRAPE_ISSUE_ID:-{issue_id}} --json '{"message":"需要 skill_path 参数"}'`（--issue_id 优先用注入的 `$GRAPE_ISSUE_ID`）。
 - **提取 `flow_nodes`**（A2A context / Spec「流程设计」段的流程节点：`pending-review`/`awaiting-input`/`tasks notify`，无则 `无`）——供 Step 2 H6 需求追溯核对。
+- **提取 `platform_skill`**（A2A context / Spec「平台交互」/需求单「平台技能声明」，默认 `true`——skill-dev 场景产出的技能都是 grape 平台技能）——供 Step 2 H6 平台化核对；**不存在「非 grape CLI 技能 → 整组 N/A」豁免**。
 - 场景未绑定（`$GRAPE_SCENE_ID` 空）→ 跳过核验，按常见约定路由（coding/sre）。
 
 ### Step 1 · 读被检查 skill 文件（必做）
@@ -46,7 +47,8 @@ grape commands | grep {关键词}    # 或对照 reference §4 全量清单
 - **命令一致性**：对照 `grape-cli-reference.md` §4 逐个核对。
 - **schema 字段一致性**：--json body 字段对照 §6（注意 PRCreateBody 用 `related_issue_nums`/`auto_close_issues`，非旧字段）。
 - **不存在能力一致性**：对照 §7。
-- **流程节点一致性（H6）**：用 Step 0 提取的 `flow_nodes` 对照被检查 skill——声明了 `pending-review` 须有审批步骤（pending-review → review-pass/review-reject）；`awaiting-input` 须有澄清收尾步骤（awaited 状态接口通用，以需求为准）；`tasks notify` 可作任务分派通知（通用接口），但结果通知应走 `issues comments create`。
+- **流程节点一致性（H6）**：用 Step 0 提取的 `flow_nodes` 对照被检查 skill——声明了 `pending-review` 须有审批步骤（pending-review → review-pass/review-reject）；`awaiting-input` 须有**平台化澄清**步骤（`issues awaiting-input` 置平台挂起，`--issue_id` 优先用 `$GRAPE_ISSUE_ID`；禁止技能内本地等待冒充）；`tasks notify` 可作任务分派通知（通用接口），但结果通知应走 `issues comments create`。
+- **平台一致性（H6c）**：被检查 skill 必须具备平台交互必备件（Prerequisites `grape --version`/`refresh`/env `${VAR:+ok}` + 环境变量表含 `$GRAPE_SESSION_TOKEN` + 收尾 `grape tasks complete`）——纯工具型需求（git/cp/云 CLI）也不得放行，除非 Spec 显式豁免声明；无平台交互且无豁免 → ❌ Critical。
 
 ### Step 4 · 输出检查报告并发布评论（必做）
 - 按 `references/checklist.md` 末尾「检查报告输出格式」。
@@ -172,7 +174,8 @@ grape tasks complete --json '{
 - ❌ A2A 交办写技能名（如 `grape-skill-generator`）——用 agent 名 `coding`/`sre`。
 - ❌ 编造命令或 schema（交叉验证以事实基线为准）。
 - ❌ 修复 skill 不合规项 / 创建 PR（仅报告与分流）。
-- ❌ **漏检需求单 `flow_nodes` 的流程节点落地**——声明了 `pending-review`/`awaiting-input`/`tasks notify` 却未在 runbook 找到对应步骤/语义（awaiting-input 接口通用，以需求为准；tasks notify 勿作结果通知）时，须按 H6 记 ❌ 或保留提示。
+- ❌ **漏检需求单 `flow_nodes` 的流程节点落地**——声明了 `pending-review`/`awaiting-input`/`tasks notify` 却未在 runbook 找到对应步骤/语义（`awaiting-input` 必须平台化置 `issues awaiting-input`，各 agent 通用无"vod/issue 专属"例外；tasks notify 勿作结果通知）时，须按 H6a/H6b 记 ❌ 或保留提示。
+- ❌ **对「非 grape CLI 技能」整组 N/A 放行**——skill-dev 产出均为 grape 平台技能，无平台交互必备件（Prerequisites/env表/收尾）且无 Spec 豁免声明 → 按 H6c 记 ❌（Critical）。
 - ❌ **检查通过 + PR 未合入时，只写"可合入/待合并"就收尾**——必须 `pending-review` 置审核点（触达用户拍板）。
 - ❌ **`pulls merge` 成功后不 A2A 通知 sre**（`git-repo pulls merge` 是显式动作，完成后必须 `a2a handoff agent=sre`，否则 SRE 收不到后续任务）。
 - ❌ 不因"等待"跳过 Step 6（tasks complete）。

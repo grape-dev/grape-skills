@@ -36,10 +36,10 @@
 - **通过**：位置正确且 ≤5 条
 - **失败**：位置不对或超过 5 条
 
-### B2. 包含「CLI 优先」条目
-- **检查**：安全硬约束是否包含「禁止绕过 CLI 直连 API」条目
-- **通过**：包含 CLI 优先条目（禁止 curl/python httpx/requests 等直连）
-- **失败**：缺少 CLI 优先约束
+### B2. 包含「CLI 优先（平台技能强制）」条目
+- **检查**：安全硬约束是否包含「所有生成的技能均为 grape 平台技能，用 grape CLI 与 grape 服务端交互、禁止绕过 CLI 直连 API」条目
+- **通过**：包含 CLI 优先（平台技能强制）条目——声明技能为 grape 平台技能、平台交互经 grape CLI（禁止 curl/python httpx/requests 等直连）
+- **失败**：缺少 CLI 优先约束，或技能无任何 grape CLI 平台接入点（纯本地工具技能）
 
 ### B3. 包含「任务上下文先行」条目
 - **检查**：安全硬约束是否包含「执行前先读任务进展」条目
@@ -181,14 +181,32 @@
 - **通过**：查询命令带 --json-out
 - **失败**：查询命令未带 --json-out
 
-### H6. 流程节点与需求单一致（flow_nodes 需求追溯）
+### H6. 平台技能核查（flow_nodes 平台化）
+
+> ⚠️ **无 N/A 豁免**：不存在「非 grape CLI 技能 → 整组 N/A」的放行——被检查的技能**必须**具备 grape 平台交互（有明确的 grape CLI 接入点与收尾 `tasks complete`）。纯 git/cp/云 CLI 只能作为旁路工具；若技能无平台交互且无 Spec 显式豁免声明 → ❌ Critical（拒收）。
+> ⚠️ **平台技能定位**:被检查的技能运行在 grape 平台上,必须通过 grape CLI 与 grape 服务端交互（读任务/评论/流程节点/收尾）。`platform_skill=true` 为恒定属性,不得生成「无 grape 平台交互的纯本地工具脚本」。
+
+#### H6a. 流程节点与需求单一致（flow_nodes 需求追溯）
 - **检查**：A2A payload / Spec「流程设计」声明了 `flow_nodes`（`pending-review`/`awaiting-input`/`tasks notify`）时，被检查 skill 的 runbook 是否落地了对应步骤
 - **通过**：
   - `pending-review` → runbook 含「审批节点」：`issues pending-review` → 用户评论续接 `review-pass`/`review-reject`（含收尾 next_step）
-  - `awaiting-input` → runbook 含「澄清节点」：发追问评论 + 收尾（next_step=reply_comment）或视需求使用 `issues awaiting-input` 状态接口（接口通用，大部分情况 vod/issue 阶段用，以用户需求为准）
+  - `awaiting-input` → runbook 含「澄清节点」：**`issues awaiting-input` 置平台挂起**（`--issue_id` 优先用 `$GRAPE_ISSUE_ID`）+ 追问评论 + 收尾（next_step=reply_comment）
   - `tasks notify` → 可用于任务分派/状态通知（通用接口，任何 agent 均可，按需求）；⚠️ 若被当作结果/部署/完成通知使用（body 应传结果内容而非 assignee/issue_number/repo_key/task_description 分派字段）则 ❌，结果通知应 `git-repo issues comments create`
   - `flow_nodes=无`/未声明 → 不要求（可无流程节点步骤）
 - **失败**：声明了节点但 runbook 无对应步骤，或 `tasks notify` 误用于结果通知
+
+#### H6b. 声明的流程节点必须落在 grape 平台（平台化强制）
+- **检查**：声明了 `awaiting-input`/`pending-review` 的 runbook，是否用 grape 平台命令落节点（挂起在平台），而非技能内部本地等待/流程块冒充
+- **通过**：
+  - `awaiting-input` → 落地 `grape issues awaiting-input --issue_id ...`（平台挂起）——**任何 agent 的技能声明了本节点都必须用平台命令，无「vod/issue 阶段专属」例外**；追问评论可补充细节
+  - `pending-review` → 落地 `grape issues pending-review ...`（平台审核点）
+  - 找不到平台置节点命令、仅「技能内询问并 sleep/等待」→ ❌
+- **失败**：任务 runbook 中仅「技能内部等待块/sleep 轮询/本地流程询问」冒充平台节点，或无平台命令可定位
+
+#### H6c. 平台技能必备件齐全（无 N/A 豁免）
+- **检查**：被检查 skill 必须具备 grape 平台技能必备件，即使需求是「纯 git/cp/上传」型
+- **通过**：Prerequisites（`grape --version`/`refresh`/env `${VAR:+ok}`）+ 环境变量表（含 `$GRAPE_SESSION_TOKEN` 等）+ 收尾 `grape tasks complete` 均存在
+- **失败**：技能无任何平台交互必备件（无 Prerequisites/env 表/收尾），且无 Spec 显式豁免声明
 
 ---
 
