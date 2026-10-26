@@ -41,17 +41,33 @@
 |------|------|------|------|
 | {决策点} | {选项A/B} | {选择} | {理由} |
 
+## 平台交互（grape CLI 能力，必填）
+
+> ⚠️ **平台技能声明（恒定）**：本技能为 grape 平台技能，运行在 grape 平台上，**必须通过 grape CLI 与 grape 服务端交互**——不允许交付「无 grape 平台交互的纯本地工具脚本」。本地 git/云 CLI 等仅作旁路，不豁免平台交互义务。
+
+| 交互场景 | grape CLI 命令 | 说明 |
+|---------|---------------|------|
+| 读任务上下文 | `tasks current` / `issues detail` | 技能被调度后读取任务/Issue |
+| 评论/收敛 | `issues comments create` | 结果、追问、收敛结论落 Issue 讨论 |
+| 流程节点 | `issues awaiting-input` / `issues pending-review` | 澄清/审批节点**必须在 grape 平台落地**，禁止技能内本地等待冒充 |
+| 收尾 | `grape tasks complete` | 结构化字段必填 |
+| A2A 交棒 | `a2a handoff` | 下游 agent（agent 名，非技能名） |
+| 前置校验 | `grape --version` / `grape refresh` / env `${VAR:+ok}` | 产物 SKILL.md Prerequisites 必含 |
+
+> 具体命令以该技能实际职责为准（见 command-matrix），但**平台交互义务不可豁免**。
+
 ## 流程设计（flow_nodes，必填）
 
 > ⚠️ **从需求单/可开发性分析继承**：技能处理过程中的描述（如「需用户输入补充 / 需评审审批 / 需任务通知」）。**必须逐字保留 `flow_nodes` 值**，并在 A2A context 中携带，防 coding 阶段生成技能时丢失。
+> ⚠️ **节点必须平台化**：声明了节点就必须在 grape 平台上落地（awaiting-input/pending-review 置平台状态、通知/结果走 `issues comments create`），**禁止**技能内本地等待/流程块冒充平台节点。
 
 ```
 flow_nodes: {awaiting-input / pending-review / tasks notify，多选；无则"无"}
 ```
 
-| 节点 | 触发时机 | 期望产物 |
+| 节点 | 触发时机 | 期望产物（必须平台化） |
 |------|---------|---------|
-| `awaiting-input` | 需要用户补充输入才能继续 | runbook「澄清节点」：发追问评论 + 收尾（next_step=reply_comment） |
+| `awaiting-input` | 需要用户补充输入才能继续 | runbook「澄清节点」：`issues awaiting-input` 置平台挂起 + 追问评论 + 收尾（next_step=reply_comment） |
 | `pending-review` | 交付决策点需用户拍板 | runbook「审批节点」：pending-review → review-pass/review-reject |
 | `tasks notify` | 任务分派/通知 | runbook「通知节点」：结果通知走 `issues comments create`；`tasks notify` 仅作任务分派（勿作结果通知） |
 
@@ -188,10 +204,12 @@ grape a2a handoff --json '{"agent":"coding","payload":{"repository":"'"$REPO_FUL
 ### context 构造规则
 
 1. **可开发性评级**：`ready`
-2. **负责人已分配给机器人**
-3. **Spec 核心摘要**：Objective + Scope + Technical Approach + Affected Modules + Acceptance Criteria
-4. **Spec 位置**：告知完整 Spec 在 Issue 评论中
-5. **原始 Issue 编号**：coding agent 据此获取完整 Issue 信息
+2. **平台技能声明**：`platform_skill=true`（技能为 grape 平台技能，平台交互经 grape CLI）
+3. **负责人已分配给机器人**
+4. **Spec 核心摘要**：Objective + Scope + Technical Approach + Affected Modules + Acceptance Criteria
+5. **Spec 位置**：告知完整 Spec 在 Issue 评论中
+6. **原始 Issue 编号**：coding agent 据此获取完整 Issue 信息
+7. **flow_nodes**：逐字携带，连同平台化要求（节点必须落在 grape 平台）
 
 ## Spec 版本管理
 

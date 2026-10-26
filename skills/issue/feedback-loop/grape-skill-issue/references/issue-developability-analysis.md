@@ -71,6 +71,15 @@
   - **grape CLI 无对应命令**（如用户要「删除一个仓库」，而 grape CLI 没有提供删除仓库的命令）→ **该需求不具备可开发性**，直接判 `not-feasible`（`infeasible` 理由写明「grape CLI 未提供该能力」），不进入后续维度。
   - 可用命令清单以服务端契约/`grape commands` 实列为准，**不编造命令**；拿不准先查再判。
 
+**0.2 平台技能核查（必做——技能开发场景专用）**
+> **⚠️ skill-dev 场景下，所有待生成的技能都是 grape 平台技能**（后续将作为 grape 的 vod/issue/coding/qa/sre/chat 类 Agent 运行），**必须通过 grape CLI 与 grape 服务端交互**。可开发性分析必须确认其平台交互设计，不能放行「纯本地工具脚本」。
+
+- 面向技能开发需求（agent_type ∈ {chat/vod/issue/coding/qa/sre}），逐项核查并写入 Spec：
+  - **平台入口**：技能如何被 grape 调度、如何读取任务上下文（`tasks current`/`issues detail`）——必须经 grape CLI；
+  - **平台交互**：评论/收敛（`issues comments create`）、流程节点（`awaiting-input`/`pending-review`）、收尾（`grape tasks complete`）、A2A 交棒——必须经 grape CLI；本地 git/云 CLI 等仅作旁路，**不豁免**平台交互义务；
+  - **不可缺项**：产物必须含 Prerequisites（`grape --version`/`refresh`/env `${VAR:+ok}`）、环境变量表（`$GRAPE_SESSION_TOKEN` 等）、收尾 `tasks complete`。
+- 即使需求看起来「纯本地工具（git/cp/云 CLI/上传）」，也必须为它界定**平台入口与收尾方式**（被调度、发评论、tasks complete）；无法界定 → 判 `conditional`/`not-feasible`，要求补充平台交互设计，**不得直接判 `feasible` 放行**。
+
 **0.5 流程场景设计评估（独立重点，务必确认并在 Spec 落档）**
 > **⚠️ 需单独查看用户对技能内「澄清 / 审批 / 通知」等流程场景的设计，并强调其重要性，以免在 coding 阶段遗失。**
 

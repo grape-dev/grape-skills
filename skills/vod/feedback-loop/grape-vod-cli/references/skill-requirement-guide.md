@@ -12,6 +12,8 @@
 
 ## 二、技能需求引导要素（≤3 轮，一次 1-3 个问题）
 
+> ⚠️ **平台技能前置声明（引导第一件事,必须先说明）**：本流程产出的所有技能**都是 grape 平台技能**——未来将作为 grape 的 vod/issue/coding/qa/sre/chat 类 Agent 运行在 grape 平台上，**必须通过 grape CLI 与 grape 服务端交互**（读任务/评论/流程节点/收尾 tasks complete），不允许交付「纯本地工具脚本」。引导时向用户明示这一点，后续要素均以此为前提收敛。
+
 对照以下要素逐项确认，缺失/含糊即追问：
 
 | # | 要素 | 引导问题示例 | 说明 |
@@ -20,9 +22,10 @@
 | 2 | **skill name**（必填） | 「技能叫什么名字？」（小写连字符，如 `blog-manager`） | kebab-case，= 目录名，≤64 字符，不与已有技能冲突 |
 | 3 | **description**（必填） | 「一句话描述这个技能做什么？」 | 含职责；对齐 skill-description.json 描述 |
 | 4 | **目标系统 / 操作对象** | 「这个技能要操作什么系统/服务/命令？」（如 hcloud、REST API、华为云、计算器） | 决定命令面：CLI/SDK/API；REST API 类需 API 地址/认证/文档 |
-| 5 | **流程审批节点**（按需） | 「处理过程中需要哪些流程节点？（可多选或都不选：需要用户输入补充 / 需要评审审批 / 需要任务通知）」 | 枚举收敛为 `flow_nodes`：`awaiting-input`（用户输入补充）/ `pending-review`（评审审批）/ `tasks notify`（任务通知）；无则 `无`。由技能职责 + issue 阶段设计决定，**不强制**。**该字段必须写入需求单并原样透传 A2A**，防止下游生成时丢失 |
-| 6 | **自定义环境变量**（按需） | 「技能需要哪些凭据/配置项？（如目标系统 API Key、地址）；变量叫什么名字？」 | 是否注入自定义 env（场景 custom_fields）。需要时与用户确认变量**名称**——命名须遵循 GRAPE 约束：**全大写 `[A-Z][A-Z0-9_]*`、非空、不以 `GRAPE_` 开头、不与系统保留变量冲突**；密钥类建议带 `_KEY/_SK/_TOKEN/_PASSWORD` 后缀（自动掩码） |
-| 7 | **验收 / 风险** | 「怎么算做好？涉及付费/删除/不可逆操作吗？」 | 危险场景（付费资源/删除/不可逆）要显式识别 |
+| 5 | **流程审批节点**（按需） | 「处理过程中需要哪些流程节点？（可多选或都不选：需要用户输入补充 / 需要评审审批 / 需要任务通知）」 | 枚举收敛为 `flow_nodes`：`awaiting-input`（用户输入补充）/ `pending-review`（评审审批）/ `tasks notify`（任务通知）；无则 `无`。由技能职责 + issue 阶段设计决定，**不强制**。**该字段必须写入需求单并原样透传 A2A**，防止下游生成时丢失。⚠️ **声明了节点就必须在 grape 平台上落地**（awaiting-input/pending-review 置平台状态、通知走评论），不允许技能内部本地等待冒充 |
+| 6 | **平台交互**（必填，默认显式声明） | 「技能怎么与 grape 平台交互？」 | 固定值：全部经 grape CLI——读任务上下文、issue 评论、流程节点（awaiting-input/pending-review）、收尾 `grape tasks complete`；本地 git/云 CLI 等仅作旁路工具**不豁免**平台交互义务 |
+| 7 | **自定义环境变量**（按需） | 「技能需要哪些凭据/配置项？（如目标系统 API Key、地址）；变量叫什么名字？」 | 是否注入自定义 env（场景 custom_fields）。需要时与用户确认变量**名称**——命名须遵循 GRAPE 约束：**全大写 `[A-Z][A-Z0-9_]*`、非空、不以 `GRAPE_` 开头、不与系统保留变量冲突**；密钥类建议带 `_KEY/_SK/_TOKEN/_PASSWORD` 后缀（自动掩码） |
+| 8 | **验收 / 风险** | 「怎么算做好？涉及付费/删除/不可逆操作吗？」 | 危险场景（付费资源/删除/不可逆）要显式识别 |
 
 > ⚠️ **自定义环境变量命名约束（skill 用到时必遵守）**：命名须全大写、非空、不以 `GRAPE_` 开头、不与系统保留变量冲突（`REPO_*`/`ISSUE_NUMBER`/`PR_NUMBER`/`BOT_USERNAME`/`ACCOUNT`/`GRAPE_SESSION_TOKEN`/`GRAPE_ISSUE_ID` 等均为保留）；密钥类变量建议改用 `_KEY/_SK/_TOKEN/_PASSWORD/_SECRET` 后缀（自动 `is_secret=true` 掩码）。**命名违反规则会被拒绝注入，技能将读不到该变量**——与用户确认名字时就校验合规，横杠/小写/`GRAPE_` 前缀直接给出符合规范的替代名。
 
@@ -35,6 +38,9 @@
 
 ## agent_type
 {chat / vod / issue / coding / qa / sre}
+
+## 平台技能声明
+platform_skill: true — 本技能为 grape 平台技能，运行在 grape 平台上，通过 grape CLI 与 grape 服务端交互（不含纯本地工具脚本交付）
 
 ## skill name
 {小写连字符，无后缀如 -skill/-cli}
@@ -49,7 +55,10 @@
 （默认当前项目 {owner}/{repo}；技能服务于其 {开发/CI/部署/运维/对话} 环节，基于当前项目知识基线确认契合）
 
 ## 流程审批节点
-flow_nodes: {按需：awaiting-input / pending-review / tasks notify（可多选）；无则写"无"}
+flow_nodes: {按需：awaiting-input / pending-review / tasks notify（可多选）；无则写"无"}（⚠️ 声明节点须在 grape 平台落地）
+
+## 平台交互
+全部经 grape CLI：读任务上下文 / issue 评论 / 流程节点（awaiting-input、pending-review）/ 收尾 `grape tasks complete`；本地 git/云 CLI 仅作旁路，不豁免平台交互
 
 ## 自定义环境变量
 {按需：变量名（遵循全大写/非 GRAPE_ 前缀/不与保留冲突/密钥带后缀），如 CLOUD_API_KEY；无则写"无"}
