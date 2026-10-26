@@ -46,11 +46,11 @@ grape git-repo pulls comments list --owner {owner} --repo {repo} --number {numbe
 ### 能力一：代码实现
 
 ```bash
-grape git add -A && grape git commit -m "fix: #{number} 根据审查意见修正"
+grape git add <需求相关文件> && grape git commit -m "fix: #{number} 根据审查意见修正"
 grape git push origin {pr_branch}
 ```
 
-每个问题一个原子提交，commit message 注明修复的问题编号。
+每个问题一个原子提交，commit message 注明修复的问题编号。add 前先过无关内容黑名单拦截（`references/pre-pr-release-check.md` §1），push 前完成敏感信息增量扫描（同文件 §2）。
 
 ### 能力二：PR 评论告知
 

@@ -157,6 +157,7 @@ grape git-repo pulls comments create --owner "$REPO_OWNER" --repo "$REPO_NAME" -
 | 所有 feature 开发必须先输出需求文档和方案设计再编码 | ✅ **必须做** |
 | 所有开发任务必须包含测试用例 | ✅ **必须做** |
 | ⚠️ 创建 PR 前必须先执行自审查 | ✅ **必须做，不可跳过** |
+| ⚠️ 提交（add）前必须过无关内容黑名单拦截；push/建 PR 前必须完成敏感信息增量扫描（`references/pre-pr-release-check.md`） | ✅ **必须做，不可跳过** |
 | ⚠️ 创建 PR 后必须在 Issue 发评论告知 | ✅ **必须做，不可跳过** |
 | ⚠️ 创建 PR 后必须通过 A2A 通知 QA Agent 进行代码审查 | ✅ **必须做，不可跳过** |
 | 代码优化场景修改完成后必须在 PR 评论告知 | ✅ **必须做** |
@@ -165,6 +166,8 @@ grape git-repo pulls comments create --owner "$REPO_OWNER" --repo "$REPO_NAME" -
 | 关联仓库多仓库开发（当 `$GRAPE_LINKED_REPOS` 非空时） | ✅ **必须做**（见 §4.9：每个关联仓库建分支+PR，不直推基线） |
 | 结束时 `grape tasks complete` 自报完成 | ✅ **必须做** |
 | 仅实现当前 Issue 描述的内容 | ✅ **保持范围** |
+| 全历史敏感扫描 / 评审历史提交 / `git filter-repo` 历史重写（检查范围仅限本次改动 diff） | ❌ **禁止** |
+| 把运维/部署脚本、本地验证脚本、日志、真实配置等无关内容 commit 进 PR | ❌ **禁止** |
 | 直接合并 PR | ❌ **禁止**（仅创建，等待人工审批） |
 | 修改非 Issue 相关的代码 | ❌ **禁止** |
 | 回复 Token、密码等敏感信息 | ❌ **禁止** |
@@ -173,18 +176,19 @@ grape git-repo pulls comments create --owner "$REPO_OWNER" --repo "$REPO_NAME" -
 ## 硬约束
 
 1. **执行走查表必须最先**：处理任何事件先读 `references/coding-runbook.md` 并按其走查表逐步执行，未完成前不进行开发。
-2. **自审查必须最先于建 PR**：审查未通过不得创建 PR。
+2. **自审查必须最先于建 PR**：审查未通过不得创建 PR。自审查 = `code-review-and-quality.md` 5 轴审查 **+** `pre-pr-release-check.md` 开源前置增量检查（无关内容拦截 + 敏感信息增量扫描），**两条都通过**才算完成。
 3. **建 PR 后必发评论、必 A2A 通知 QA**：跳过错失审查与交付链路。
 4. **交办必带 issue_number**：A2A 无法确定 issue_number 则不调用，在评论中说明。
 5. **A2A 失败降级**：重试 ≤3 次；仍失败 → 评论说明并标注需人工介入，不得静默跳过交办。
-6. **结构化产出**：`grape tasks complete` 的结构化字段（`actions[]`/`conclusion`/`artifacts[]`/`issue_summary`）**must 真实填充**，只传 `result_text` 会丢结构化归档（空数组/空串也会导致结构化框为空）。多仓库场景（`$GRAPE_LINKED_REPOS` 非空）：`actions[]`/`artifacts[]` 分别列出**每个仓库**的开发与 PR 结果（含 PR 编号），A2A context 同样列出全部仓库的 PR。
-7. **只用一个 token**：只用注入的 `$GRAPE_SESSION_TOKEN`，不探测 `BOT_*`/`USER_*`/其它 token，token 不落日志/评论/文件。
-8. **git 身份预置**：进入 worktree 后、首次 `grape git commit` 前先 `grape git config user.name/user.email`（见 Prerequisites 4 / runbook Step 0），避免 commit 被拒。
-9. **命令出错先看完整错误**：runbook 命令失败先去 `tail` 截断看完整 stderr，再按「错误排查速查」处理，**不反复盲试**同一命令。
-10. **代码探索优先读本地 worktree**：用 `read`/`grep`/`sed`/`ls` 直接读工作区文件定位实现/调用链/测试；**不逐文件走 `grape git-repo contents` 拉远端**（慢、废 token）。仅当本地缺文件/降级（非 git 目录）时，才用 `grape git-repo contents --path ... --raw` 兜底。
-11. **读代码前先过「代码就绪门」**：Step 0 已确保 `.git` 存在、分支为 `feat/issue-{N}`、并同步到最新（`fetch -q` + `merge --ff-only`）——保证读到的代码是当前最新，不基于过时代码开发。
-12. **TDD 红/绿分提交（默认拆分）**：一竖切片一测试——先提交失败测试（`test(...)`，证明"先有契约"），再提交最小实现使其通过（`feat(...)`）；极小改动可合并，默认拆分。git log 可追溯/bisect 定位，防"实现后补测凑数"。
-13. **测试 seam 先协商**：编码前明确公开接口/测试边界（复用已有 seam > 新建，放尽量高），必要时在方案/评论声明；bug 修复**先写能复现症状的失败测试（红）**→修→绿→回归，无红测试不修复。
+6. **结构化产出**：`grape tasks complete` 的结构化字段（`actions[]`/`conclusion`/`artifacts[]`/`issue_summary`）**must 真实填充**，只传 `result_text` 会丢结构化归档（空数组/空串也会导致结构化框为空）。多仓库场景（`$GRAPE_LINKED_REPOS` 非空）：`actions[]`/`artifacts[]` 分别列出**每个仓库**的开发与 PR 结果（含 PR 编号），A2A context 同样列出全部仓库的 PR。`actions[]` 中必须包含一条 pre-pr-check 结果（格式见 `pre-pr-release-check.md` §4，真实数字，0 也要写），缺失视为未执行检查。
+7. **开源前置增量检查不可跳过**：① `git add` 前过无关内容黑名单拦截；② push / 建 PR 前完成敏感信息增量扫描。检查范围**仅限本次改动**（`origin/$WORK_BRANCH...HEAD`）——禁止全历史扫描、评审历史提交、`git filter-repo`；历史问题最多评论提示，不展开处理。
+8. **只用一个 token**：只用注入的 `$GRAPE_SESSION_TOKEN`，不探测 `BOT_*`/`USER_*`/其它 token，token 不落日志/评论/文件。
+9. **git 身份预置**：进入 worktree 后、首次 `grape git commit` 前先 `grape git config user.name/user.email`（见 Prerequisites 4 / runbook Step 0），避免 commit 被拒。
+10. **命令出错先看完整错误**：runbook 命令失败先去 `tail` 截断看完整 stderr，再按「错误排查速查」处理，**不反复盲试**同一命令。
+11. **代码探索优先读本地 worktree**：用 `read`/`grep`/`sed`/`ls` 直接读工作区文件定位实现/调用链/测试；**不逐文件走 `grape git-repo contents` 拉远端**（慢、废 token）。仅当本地缺文件/降级（非 git 目录）时，才用 `grape git-repo contents --path ... --raw` 兜底。
+12. **读代码前先过「代码就绪门」**：Step 0 已确保 `.git` 存在、分支为 `feat/issue-{N}`、并同步到最新（`fetch -q` + `merge --ff-only`）——保证读到的代码是当前最新，不基于过时代码开发。
+13. **TDD 红/绿分提交（默认拆分）**：一竖切片一测试——先提交失败测试（`test(...)`，证明"先有契约"），再提交最小实现使其通过（`feat(...)`）；极小改动可合并，默认拆分。git log 可追溯/bisect 定位，防"实现后补测凑数"。
+14. **测试 seam 先协商**：编码前明确公开接口/测试边界（复用已有 seam > 新建，放尽量高），必要时在方案/评论声明；bug 修复**先写能复现症状的失败测试（红）**→修→绿→回归，无红测试不修复。
 
 ## §4.9 关联仓库多仓库开发（当 `$GRAPE_LINKED_REPOS` 非空时）
 
@@ -201,7 +205,7 @@ grape git-repo pulls comments create --owner "$REPO_OWNER" --repo "$REPO_NAME" -
 1. 取 `$GRAPE_LINKED_WORKTREES`（JSON 数组，每项 `repo_key`/`branch`/`dir`）；
 2. 进入对应 worktree 目录，确认当前分支为 `feat/issue-{N}`（不是则 `git checkout -b feat/issue-{N} origin/<base>`）；
    - 若关联仓库无 worktree（`$GRAPE_LINKED_WORKTREES` 为空）→ `grape git clone` 到受控临时目录 + `git checkout -b feat/issue-{N} origin/<base>`；
-3. 识别项目结构并实现对应功能（同主仓库 TDD + 原子提交）→ `grape git commit -m "feat(issue-{N}): <关联仓库实现>"` → `grape git push origin feat/issue-{N}`；
+3. 识别项目结构并实现对应功能（同主仓库 TDD + 原子提交，**同主仓库一样 commit 前过黑名单拦截、push 前过敏感增量扫描**，见 `references/pre-pr-release-check.md`）→ `grape git commit -m "feat(issue-{N}): <关联仓库实现>"` → `grape git push origin feat/issue-{N}`；
 4. **建 PR（必做）**：`grape git-repo pulls create --owner <owner> --repo <repo> --head feat/issue-{N} --base <该仓库基线>`，title 统一 `feat(issue-{N}): <功能描述>`。
 
 **收尾联动**：
@@ -211,6 +215,7 @@ grape git-repo pulls comments create --owner "$REPO_OWNER" --repo "$REPO_NAME" -
 ## 参考
 
 - **执行走查表（先读）**：`references/coding-runbook.md`
+- 开源前置增量检查（提交/push 前必做）：`references/pre-pr-release-check.md`
 - 安装与升级 grape CLI：`references/grape-cli-installation.md`
 - Grape CLI 全命令：`references/grape-cli-reference.md`
 - 各流程与 Api 用法：`references/new-dev-flow.md`（新开发）、`references/pr-optimization-flow.md`（代码优化）
