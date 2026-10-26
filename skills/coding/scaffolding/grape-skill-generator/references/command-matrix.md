@@ -37,7 +37,7 @@
 
 | 场景 | 命令 | 用途与口径 |
 |------|------|-----------|
-| 待用户补充输入 | `grape issues awaiting-input --issue_id {issue_id} --json '{"questions":"...","reason":"..."}' --json-out` | 显式声明「待用户澄清补充」，置 awaiting_input + 触达用户（澄清追问后收尾用）。**大部分情况在 vod/issue 阶段用，但以用户需求为准**，生成 skill 时按 `flow_nodes` 判断是否需要 |
+| 待用户补充输入 | `grape issues awaiting-input --issue_id {issue_id} --json '{"questions":"...","reason":"..."}' --json-out` | 显式声明「待用户澄清补充」，置 awaiting_input + 触达用户（**流程挂起在 grape 平台**）。⚠️ **生成的技能声明了 `awaiting-input` 节点就必须直接使用本命令**，不预留样板外 agent、无「vod/issue 阶段专属」例外；**禁止**技能内本地等待/流程块冒充 |
 | 待人工拍板审核点 | `grape issues pending-review --issue_id {issue_id} --json '{"review_points":"...","references":"..."}' --json-out` | 审查通过但 PR 未合入、需用户拍板时置审核点（触达用户）。按需求单 `flow_nodes` 用，不限于 qa |
 | 审核通过（继续/完成） | `grape issues review-pass --issue_id {issue_id} --json '{"target":"done","evidence":"..."}' --json-out` | 用户确认后通过；`target=done` 完成 / `target=processing` 继续。随 pending-review 配套 |
 | 审核驳回 | `grape issues review-reject --issue_id {issue_id} --json '{"reason":"..."}' --json-out` | 用户驳回。随 pending-review 配套 |

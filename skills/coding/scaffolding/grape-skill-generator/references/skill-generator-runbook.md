@@ -28,8 +28,9 @@ grape issues detail --owner "$REPO_OWNER" --repo "$REPO_NAME" --number "$ISSUE_N
 grape events detail --seq {seq} --json-out   # 读前序 A2A payload（vod/issue 交办摘要）
 grape git-repo issues comments list --owner "$REPO_OWNER" --repo "$REPO_NAME" --number "$ISSUE_NUMBER" --json-out  # 读技能需求单
 ```
-- 从上下文/评论提取 `agent_type`（chat/vod/issue/coding/qa/sre）+ 技能需求单（name/description/目标系统/验收）+ **`flow_nodes`（流程审批节点，A2A context / Spec「流程设计」段；无则 `无`）**。
-- ⚠️ **`flow_nodes` 是「审批/澄清/通知」节点清单**（`awaiting-input`/`pending-review`/`tasks notify` 多选）——**必须在生成时落地为 runbook 步骤**（见 Step 3c），防止流程设计随实现丢失。
+- 从上下文/评论提取 `agent_type`（chat/vod/issue/coding/qa/sre）+ 技能需求单（name/description/目标系统/验收）+ **`flow_nodes`（流程审批节点，A2A context / Spec「流程设计」段；无则 `无`）** + **`platform_skill=true`（恒定属性：所有生成的技能都是 grape 平台技能）**。
+- ⚠️ **`flow_nodes` 是「审批/澄清/通知」节点清单**（`awaiting-input`/`pending-review`/`tasks notify` 多选）——**必须在生成时落地为平台化的 runbook 步骤**（见 Step 3c），防止流程设计随实现丢失。
+- ⚠️ **`platform_skill=true` 恒定属性**：任何生成物都**必须含** grape CLI 交互（Prerequisites/env 表/收尾 `tasks complete`），**禁止**产出「无平台交互的纯本地工具技能」——本地 git/云 CLI 等仅作旁路，不豁免平台交互义务。
 - 信息不全 → 澄清追问：`grape issues clarify --issue_id ${GRAPE_ISSUE_ID:-{issue_id}} --json '{"message":"..."}'`（issue_id 优先用注入的 `$GRAPE_ISSUE_ID`，未注入才用 `issues detail` 的 `id`）。
 
 ### Step 1 · 查重（必做）
@@ -78,7 +79,7 @@ mkdir -p .grape/docs/{name}
 
 | flow_nodes | 必须落地的 runbook 步骤 | 关键命令/模式 |
 |-----------|----------------------|--------------|
-| `awaiting-input` 澄清 | 需用户补充输入才能继续的环节：发追问评论 + 本轮收尾 | `grape git-repo issues comments create ... --json '{"body":"[<Agent>] 请补充：{问题}"}'` + `grape tasks complete next_step=reply_comment`（大部分情况 vod/issue 阶段用 awaiting-input，其他 agent 以用户需求为准决定是否置状态） |
+| `awaiting-input` 澄清 | 需用户补充输入才能继续的环节：**置平台待输入状态**（挂起在 grape 平台）→ 发追问评论 → 本轮收尾 | `grape issues awaiting-input --issue_id ${GRAPE_ISSUE_ID:-{issue_id}} --json '{"questions":"{待补充问题}","reason":"{原因}"}' --json-out` + `grape git-repo issues comments create --owner "$REPO_OWNER" --repo "$REPO_NAME" --number "$ISSUE_NUMBER" --json '{"body":"[<Agent>] 已挂起待输入：请补充 {问题}"}' --json-out` + `grape tasks complete next_step=reply_comment`。⚠️ **必须落在 grape 平台，禁止本地等待/技能内流程块冒充**；任何 agent 的技能声明了本节点都走平台命令，无「按 agent 类型」例外 |
 | `pending-review` 审批 | 交付决策点（部署前/合入前）需用户拍板：置审核点 → 用户回复 → 通过/驳回 | `grape issues pending-review --issue_id $ISSUE_ID --json '{"review_points":"{审查/审批结论}","references":"{PR/依据}"}'` → 评论续接：`grape issues review-pass --json '{"target":"done/processing",...}'` / `grape issues review-reject --json '{"reason":"..."}'`（幂等，`changed:false` 忽略） |
 | `tasks notify` 通知 | 任务分派/状态通知节点 | `tasks notify`（body=assignee/issue_number/repo_key/task_description）为**通用接口，任何 agent 可用**，按用户需求/技能职责决定是否用于任务分派；若需求是「完成/结果通知」→ 落地 `git-repo issues comments create` 评论步骤（不用 tasks notify 传结果） |
 

@@ -92,7 +92,7 @@ tools:
 - **正文不改写**（如涉及修改 Issue）：结论/收敛一律 `issues comments create` 发布，`issues update` 不写 body（防覆盖原始描述）。
 - **A2A 交办 agent 名**（`coding`/`qa`/`sre`/`vod`/`issue`），非技能名。
 - **写命令带 `--json-out` 确认结果**：评论/建/更新等写命令也加 `--json-out`，以返回的 `comment id` / 状态确认成功（`issues comments create`、`pulls create` 等）；无成功输出先看完整 stderr（`2>&1`），**不重复相同命令盲试**。
-- **流程节点按需求单落地**：需求单 `flow_nodes` 声明了 `pending-review`/`awaiting-input`/`tasks notify`，runbook 必须含对应审批/澄清/通知步骤（见「流程节点」节）；`tasks notify` 语义为任务分派，结果通知走 `issues comments create`。
+- **流程节点按需求单落地且平台化**：需求单 `flow_nodes` 声明了 `pending-review`/`awaiting-input`/`tasks notify`，runbook 必须含对应审批/澄清/通知步骤（见「流程节点」节），且**逐一落地为 grape 平台命令**（pending-review/awaiting-input 置平台状态，通知/结果走 `issues comments create`）；**禁止**生成本地等待/技能内流程块冒充平台节点；`tasks notify` 语义为任务分派，结果通知走 `issues comments create`。
 
 #### 流程节点 runbook 标准模板（按需求单 `flow_nodes` 选用）
 
@@ -102,10 +102,14 @@ tools:
 
 ```markdown
 ### Step {n} · 澄清追问（必做，仅在信息不足时）
-发送追问评论：
+置平台上待输入状态（流程真正挂起在 grape 平台，触达用户）：
+grape issues awaiting-input --issue_id ${GRAPE_ISSUE_ID:-{issue_id}} \
+  --json '{"questions":"{待补充问题}","reason":"{原因}"}' --json-out
+再发追问评论（补充细节）：
 grape git-repo issues comments create --owner {owner} --repo {repo} --number {n} \
-  --json '{"body":"[{Agent}] 请补充：{问题}"}'
-⚠️ `issues awaiting-input` 状态接口大部分情况在 vod/issue 阶段用——本技能（{agent_type}）如不需要置 awaiting_input 状态，追问走评论 + `grape tasks complete`（next_step=reply_comment）；需要用户输入状态则以用户需求为准。
+  --json '{"body":"[{Agent}] 已挂起待输入：请补充 {问题}"}' --json-out
+本轮收尾：grape tasks complete --json '{"next_step":"reply_comment",...}'（等用户在平台补充后，后续触发续跑）
+⚠️ `awaiting-input` 必须落在 grape 平台（`issues awaiting-input`），**不允许**仅在技能内部写「询问等待块」/本地 sleep 冒充——任何 agent 生成的技能声明了本节点都必须用平台命令置状态。
 ```
 
 **② 审批节点（pending-review）** — 交付决策点需用户拍板：
@@ -143,12 +147,43 @@ grape git-repo issues comments create --owner {owner} --repo {repo} --number {n}
 - **注入范围 scope**：`all` / `vod` / `issue` / `coding` / `qa` / `sre`；缺省 `["all"]`。
 - **skill 读取**：变量名原样注入 env，`os.environ.get('MY_API_KEY')` / `printenv MY_API_KEY` 直接读；**不要回显敏感值到日志/评论**。
 
+#### Agent feedback 审视（必做环节；是否提交可选）
+
+所有使用 grape CLI 的技能**必须包含**「Agent feedback 审视」环节（后续所有 grape 技能都走 grape CLI，故环节必做）：处理结束时审视一次本轮是否遇 CLI/技能体验问题、有无明确改进建议。**是否调用 `/api/feedback` 提交（dual，`tk_` 可用）可选且实事求是**——有明确可执行建议才上报，无建议则不调用、不强制制造反馈。经服务端转 Issue 闭环。
+
+**触发场景**（data-driven，不主动编造）：
+- 调用 grape CLI 出体验问题：命令/参数报错与 `grape-cli-reference.md` 或文档不符、命令缺失、契约字段不被识别、依赖 `--help` 反复试错才通；
+- 技能指引偏差：runbook/流程让 Agent 走明显低效路径、或与实际 CLI 行为不符；
+- token/步骤浪费：大量重试、冗长输出、重复探测；
+- 其他可执行改进点。
+
+**触发克制**（违反会被 429）：
+- 每任务 ≤2 条（服务端按 session_key 统计，超出返回 429，**即停不重试**）；
+- 不阻塞主流程——feedback 是附带动作，失败静默跳过（best-effort）；
+- 不因小抱怨打断交付。
+
+**命令**（以 `grape commands feedback` 实列为准；`grape commands` 未见 feedback → 不启用，不 curl 兜底）：
+```bash
+# Agent（tk_）自动反馈：服务端从 GRAPE_SESSION_TOKEN 反查仓库/任务/agent/技能/event_seq，
+#   Agent 只需给 category/title/description/feedback_kind；event_seq 无需传（JWT/API Key 才靠它兜底）
+grape feedback submit \
+  --category suggestion \          # bug / suggestion / question / other
+  --feedback_kind cli_ux \         # cli_ux / skill_quality / token_waste / other
+  --title "..." \
+  --description "..."             # 具体可执行，不含 token/密钥/内部路径
+```
+> ⚠️ **token 反查机制**：服务端 `_resolve_token_task_context` 通过 tk_ 的 `session_key`（= agent_tasks.id）反查 `event_seq/skill/runtime_id/repo_key`（`src/api/routes/feedback.py`），**不信任请求体**——Agent 路径不填 event_seq，也无需感知；若 CLI 契约将 `--event_seq` 显式必填，留 0/空即可。
+
+**上报质量要求**：description 具体可执行（附命令/字段/期望 vs 实际），不含 token/密钥/内部路径；`feedback_kind` 如实归类。
+
+**闭环说明**：`source='agent'` → 后台 reconcile worker 自动转 Issue（官方技能→官方技能仓库），回写 `issue_url`/`issue_number`；Agent 无需自建 Issue。限流按 session_key 统计，与是否传 event_seq 无关。
+
 ### §2.3 安全硬约束（必须最先，≤5 条）
 
 - 编号 + **粗体关键词** + 说明
 - 约束的是 Agent 行为，不是描述事实
 - **第 2、3 条为所有 skill 必须包含的约束项，不可删改**：
-  - 「CLI 优先」：凡 grape CLI 能做的走 CLI，禁止绕过直连 API
+  - 「CLI 优先（平台技能强制）」：**所有生成的技能均为 grape 平台技能，运行在 grape 平台上**——必须用 grape CLI 与 grape 服务端交互；凡 grape CLI 能做的走 CLI，禁止绕过直连 API；**不允许生成**「无 grape CLI 交互的纯本地工具技能」（纯 git/cp/云 CLI 只能作为旁路，不豁免平台交互义务）
   - 「任务上下文先行」：执行前先读任务进展
 - **建议附加（对齐现有技能，按需）**：
   - token 作用域：只用 `$GRAPE_SESSION_TOKEN`（`tk_`）；`user_only` 端点（auth/skills）对 `tk_` 返回 403 需 `grape_`/JWT
@@ -308,7 +343,7 @@ skill 编写完成后，逐项检查：
 - [ ] frontmatter 的 tools 包含 bash（如果使用 grape CLI）
 - [ ] frontmatter 的 tools 不包含不用的工具
 - [ ] 安全硬约束在最前面，≤5 条
-- [ ] 安全硬约束包含「CLI 优先」条目（禁止绕过 CLI 直连 API）
+- [ ] 安全硬约束包含「CLI 优先（平台技能强制）」条目：**全部为 grape 平台技能**，用 grape CLI 交互，禁止直连 API，不允许生成纯本地工具技能
 - [ ] 安全硬约束包含「任务上下文先行」条目（执行前先读任务进展）
 - [ ] 正文含 **Prerequisites**：`grape --version` / `grape refresh` / env `${VAR:+ok}` 校验
 - [ ] 正文含 **环境变量表**：`REPO_OWNER`/`REPO_NAME`/`ISSUE_NUMBER`/`BOT_USERNAME`/`GRAPE_SCENE_ID` 等（按需）
@@ -329,8 +364,10 @@ skill 编写完成后，逐项检查：
 - [ ] --json body 只用规范 §3.5 列出的字段
 - [ ] 命令带 `--json-out`（查询省 token；**写命令如 comments create / pulls create 也带 `--json-out` 确认成功，不重复盲试**）
 - [ ] 涉及 Issue body 修改时：用 `issues comments create` 发布，`issues update` 不写 body（回填原始 body）
+- [ ] 声明了 `flow_nodes` 时：pending-review/awaiting-input 落地为平台命令（`issues pending-review`/`issues awaiting-input`），**无本地等待/技能内流程块冒充平台节点**；通知/结果走 `issues comments create` 而非 `tasks notify`
 - [ ] 用到场景自定义变量时：变量名全大写（`[A-Z][A-Z0-9_]*`）、非空、不以 `GRAPE_` 开头、不与系统保留变量冲突（REPO_* / ISSUE_NUMBER / GRAPE_* / BOT_USERNAME / ACCOUNT 等）；密钥变量带 `_KEY/_SK/_TOKEN/_PASSWORD` 等后缀
 - [ ] 已上收的能力在 SKILL.md 和 reference 中都做了声明
+- [ ] **必含 Agent feedback 审视环节**（凡用 grape CLI 的技能）：处理结束审视一次是否遇 CLI/技能体验问题、有无明确建议；含命令（`grape feedback submit`）、触发场景、触发克制（≤2 条/任务、429 即停、best-effort）、上报质量边界（无敏感信息）；是否提交可选（有明确建议才上报）；命令以 `grape commands feedback` 实列为准
 - [ ] SKILL.md ≤130 行
 - [ ] reference 文件 ≤250 行
 - [ ] 占位符统一用花括号 `{owner}` 格式
