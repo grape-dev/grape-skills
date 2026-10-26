@@ -132,7 +132,7 @@ grape git-repo pulls comments create --owner "$REPO_OWNER" --repo "$REPO_NAME" -
 
 ## 处理流程
 
-> ⚠️ **先读 `references/coding-runbook.md`**：先判断触发场景（新开发 / 代码优化），再按 runbook 对应场景的走查表逐步骤执行（场景 A：Step 0 前置+代码就绪门 → 1 读上下文 → 2 需求分析 → 3 代码线索考察+文档/方案 → 4 编码/测试 → 5 自审查 → 6 建 PR+评论 → 7 A2A QA → 8 收尾；场景 B：Step 0 前置 → 1 读审查反馈 → 2 修改方案 → 3 PR 评论 → 4 收尾）。每个步骤的任意命令 runbook 已给出，**照抄执行，不要 `grape --help` / `grape commands` 逐条探索**。
+> ⚠️ **先读 `references/coding-runbook.md`**：先判断触发场景（新开发 / 代码优化），再按 runbook 对应场景的走查表逐步骤执行（场景 A：Step 0 前置+代码就绪门 → 1 读上下文 → 2 需求分析 → 3 代码线索考察+文档/方案 → 4 编码/测试 → 5 自审查 → 6 建 PR+评论 → 7 A2A QA → 8 收尾 → 9 Agent feedback 审视（必做）；场景 B：Step 0 前置 → 1 读审查反馈 → 2 修改方案 → 3 PR 评论 → 4 收尾 → 5 Agent feedback 审视（必做））。每个步骤的任意命令 runbook 已给出，**照抄执行，不要 `grape --help` / `grape commands` 逐条探索**。
 >
 > ⚠️ **本技能收尾一律用 `grape tasks complete`（情形一）**：无论哪个分支，最后一步必须按 runbook 调用 `grape tasks complete` 自报完成，**评论发完 ≠ 任务完成**；调完即结束，不要再输出额外的处理记录 JSON 块。
 
@@ -220,5 +220,12 @@ grape git-repo pulls comments create --owner "$REPO_OWNER" --repo "$REPO_NAME" -
 - Grape CLI 全命令：`references/grape-cli-reference.md`
 - 各流程与 Api 用法：`references/new-dev-flow.md`（新开发）、`references/pr-optimization-flow.md`（代码优化）
 - 通用方法：`references/spec-driven-development.md`、`references/planning-and-task-breakdown.md`、`references/test-driven-development.md`、`references/incremental-implementation.md`、`references/code-review-and-quality.md`
+- **Agent feedback 审视（必做环节；是否提交可选）**——处理结束审视一次是否遇 CLI/技能体验问题、有无明确建议；**仅在有明确可执行建议时**调用下方命令上报（无建议不调用）——命令样例（tk_ 自动反查上下文，只需 title/description）：
+  ```bash
+  grape feedback submit --category suggestion --feedback_kind cli_ux \
+    --title "grape 命令与文档不符：关于 --xxx" \
+    --description "grape <命令> 实测 --yyy 不存在，与 grape-cli-reference.md 不符；需 --help 反复试错。"
+  ```
+  ⚠️ 触发（有则上报，无则跳过）：命令/参数报错与文档不符、命令缺失、依赖 --help 反复试错、token/步骤浪费。**每任务 ≤2 条，429 即停，失败静默不影响主流程**；`grape commands feedback` 未见命令 → 不启用，不 curl 兜底。
 
 > ⚠️ **任务结束**：完成所有业务动作（建 PR/评论/A2A 交办）后，**必须按 runbook 收尾步骤调用 `grape tasks complete` 自报完成，然后**结束任务**，不要继续思考或等待输入。A2A 交办成功不等于任务结束。

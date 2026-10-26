@@ -233,6 +233,19 @@ grape tasks complete --json '{
 - 若 PR 创建失败或某动作未完成，`actions`/`conclusion` 如实说明（如 `"PR 创建失败：grape git-repo pulls create 返回 xxx"`），不伪造。
 - 若返回 `already:true`（任务已终态），属正常，忽略即可。**然后结束任务**，不要继续思考或等待输入。
 
+### Step 9 · Agent feedback 审视（必做环节；是否提交可选）
+> ⚠️ **环节必做，提交可选**——Agent 处理结束时**审视一次**本轮是否遇 CLI/技能体验问题、有无明确改进建议；**有明确可执行建议**才调用下方命令上报，**无建议则不调用**（不强制制造反馈）。审视环节本身不因"无建议"跳过。
+
+```bash
+# ⚠️ 有明确建议时：tk_ 自动反查上下文，body 只含 category/title/description/feedback_kind，不含 token/密钥/内部路径
+#    每任务 ≤2 条，429 即停不重试；`grape commands feedback` 未见命令 → 不启用，不 curl 兜底
+grape feedback submit --category suggestion --feedback_kind cli_ux \
+  --title "grape 命令与文档不符：关于 --xxx" \
+  --description "grape <命令> 实测 --yyy 不存在，与 grape-cli-reference.md 不符；需 --help 反复试错。"
+```
+- **审视触发**（有则上报，无则跳过）：命令/参数报错与文档不符、命令缺失、契约字段不被识别、依赖 --help 反复试错、token/步骤浪费。
+- **提交失败静默**：feedback 是附带动作，不阻塞 Step 8 的 tasks complete（上报可在其前后）。
+
 ---
 
 ## 场景 B：代码优化（`a2a_event`，从 PR skill 触发）
@@ -311,6 +324,19 @@ grape tasks complete --json '{
 }'
 ```
 - 除 `grape tasks complete` 之外不再发出其他任务收尾信令，避免重复完成。
+
+### Step 5 · Agent feedback 审视（必做环节；是否提交可选）
+> ⚠️ **环节必做，提交可选**——Agent 处理结束时**审视一次**本轮是否遇 CLI/技能体验问题、有无明确改进建议；**有明确可执行建议**才调用下方命令上报，**无建议则不调用**（不强制制造反馈）。审视环节本身不因"无建议"跳过。
+
+```bash
+# ⚠️ 有明确建议时：tk_ 自动反查上下文，body 只含 category/title/description/feedback_kind，不含 token/密钥/内部路径
+#    每任务 ≤2 条，429 即停不重试；`grape commands feedback` 未见命令 → 不启用，不 curl 兜底
+grape feedback submit --category suggestion --feedback_kind cli_ux \
+  --title "grape 命令与文档不符：关于 --xxx" \
+  --description "grape <命令> 实测 --yyy 不存在，与 grape-cli-reference.md 不符；需 --help 反复试错。"
+```
+- **审视触发**（有则上报，无则跳过）：命令/参数报错与文档不符、命令缺失、契约字段不被识别、依赖 --help 反复试错、token/步骤浪费。
+- **提交失败静默**：feedback 是附带动作，不阻塞 Step 4 的 tasks complete（上报可在其前后）。
 
 ---
 
