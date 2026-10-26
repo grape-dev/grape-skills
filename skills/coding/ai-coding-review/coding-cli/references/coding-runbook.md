@@ -139,9 +139,17 @@ ls tests | grep -i "{对应模块}"                                             
 - **bug 修复路径（修 bug 时必做，先可红反馈环）**：
   - 修 bug 前**先写能复现用户症状的失败测试（红）**，再最小化假设/定位 → 修复 → 测试转绿 → 回归测试（原复现场景重跑）。
   - 无红测试不进修复；无法建红测试（缺环境/artifact）→ 显式说明并求环境/日志，不盲改。
+- ⚠️ **提交前必须过开源前置增量检查**（见 `references/pre-pr-release-check.md` §1）：`add -A` 前先 `grape git status --porcelain`，命中黑名单（运维/临时脚本、日志、真实配置等无关文件）→ 改逐文件 add，禁止一锅端：
+  ```bash
+  grape git status --porcelain            # 逐文件对照黑名单/白名单（pre-pr-release-check.md §1）
+  grape git add <需求相关文件>             # 只加白名单内文件；.gitignore 修改本身可提交
+  grape git commit -m "feat: #$ISSUE_NUMBER 描述"
+  grape git push origin "feat/issue-$ISSUE_NUMBER"
+  ```
+- push / 建 PR 前完成敏感信息增量扫描（pre-pr-release-check.md §2，只扫 `origin/$WORK_BRANCH...HEAD`，禁止全历史扫描）。
 
 ### Step 5 · 自审查（创建 PR 前必须，不可跳过）
-读取 `references/code-review-and-quality.md` 按 5 轴审查，修复发现的问题；审查通过才进入 Step 6。
+读取 `references/code-review-and-quality.md` 按 5 轴审查，**并**读取 `references/pre-pr-release-check.md` 完成增量检查（§2 敏感扫描 + §3 收尾核验）；**两条全部通过**才进入 Step 6。审查范围仅限本次改动（`origin/$WORK_BRANCH...HEAD`），禁止评审历史提交。
 
 ### Step 6 · 创建 PR + Issue 评论告知
 > **base 硬性 = `$WORK_BRANCH`**（Step 0 ① 落盘的 `/tmp/work_branch.txt`，环境变量 `$GRAPE_WORK_BRANCH` 配置值）：禁止硬编码 `dev`/`main`/`master`，禁止自行改为其它分支（stacked 依赖由 Agent 自行判断，不偏离 base）。
@@ -249,11 +257,15 @@ grape git-repo pulls files --owner "$REPO_OWNER" --repo "$REPO_NAME" --number "$
 
 ### Step 2 · 制定修改方案并实施
 - 针对每个审查问题确定修改方案、评估影响范围。
+- ⚠️ **commit 前必须过开源前置增量检查**（`references/pre-pr-release-check.md` §1）：`add -A` 前先 `grape git status --porcelain` 对照黑名单，无关文件（运维/临时脚本、日志、真实配置）不进 commit，改逐文件 add。
 - 每个问题一个原子提交，commit message 注明问题编号（git 身份已预置，见 Step 0）：
   ```bash
-  grape git add -A && grape git commit -m "fix: #$ISSUE_NUMBER 根据审查意见修正"
+  grape git status --porcelain            # 黑名单/白名单对照（pre-pr-release-check.md §1）
+  grape git add <需求相关文件>
+  grape git commit -m "fix: #$ISSUE_NUMBER 根据审查意见修正"
   grape git push origin "$PR_HEAD"   # PR 的 head 分支（Step 1 pulls get 的 head.ref），不要凭印象写分支名
   ```
+- **push 前必须完成敏感信息增量扫描**（pre-pr-release-check.md §2：只扫 `origin/<PR base>...HEAD` 增量，命中需修复后重扫；禁止全历史扫描与历史评审）。
 
 ### Step 3 · PR 评论告知（必须执行）
 ```bash
@@ -319,6 +331,8 @@ grape tasks complete --json '{
 
 ## 明确禁止
 
+- ❌ 不跳过开源前置增量检查（pre-pr-release-check.md）：`add` 前黑名单拦截、push/建 PR 前敏感增量扫描，**任一未做不得提交/建 PR**。
+- ❌ 不做全历史扫描 / 历史评审 / `git filter-repo` 历史重写——检查范围仅限本次改动（`origin/$WORK_BRANCH...HEAD`）；历史问题最多评论提示，不展开处理。
 - ❌ 不用 `tree --path`（该参数不存在），层级用 `--depth`；`--depth` 取值统一：**`--depth single`**（各 runbook 一致，勿用 `2`/`3`）。
 - ❌ 不探测其它 token（`printenv BOT_*`/`USER_*`、`env | grep TOKEN`，**含只算长度**）——只用 `$GRAPE_SESSION_TOKEN`。
 - ❌ 不 clone 成子目录 / `/tmp` 再 `cp .git` 手工拼装（worktree 未就绪按 Step 0 固定三步原地 clone）。

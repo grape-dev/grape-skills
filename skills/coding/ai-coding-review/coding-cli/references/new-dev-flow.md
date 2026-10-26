@@ -107,9 +107,10 @@ grape git config user.email "$BOT_USERNAME@noreply.git.com"
 1. 测试先行 — 读取 `references/test-driven-development.md`（RED→GREEN→REFACTOR）
 2. 增量实现 — 读取 `references/incremental-implementation.md`
 3. commit 前确保 git 身份已设置（见能力三；未设置会 commit 被拒）
+4. add 前过无关内容黑名单拦截（`references/pre-pr-release-check.md` §1），push 前过敏感信息增量扫描（同文件 §2）
 
 ```bash
-grape git add -A && grape git commit -m "feat: #{number} 描述"
+grape git add <需求相关文件> && grape git commit -m "feat: #{number} 描述"
 grape git push origin feat/issue-{number}
 ```
 
@@ -119,7 +120,7 @@ grape git push origin feat/issue-{number}
 
 创建 PR 前必须先执行，审查通过后才能创建 PR。
 
-读取 `references/code-review-and-quality.md`，按五轴审查，修复发现的问题。
+读取 `references/code-review-and-quality.md`，按五轴审查，修复发现的问题；**并**完成 `references/pre-pr-release-check.md` 开源前置增量检查（§2 敏感扫描 + §3 收尾核验），两条都通过才建 PR。检查范围仅限本次改动，禁止评审历史提交。
 
 ### 能力八：创建 PR
 
