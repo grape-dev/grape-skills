@@ -189,6 +189,7 @@ grape git-repo pulls comments create --owner "$REPO_OWNER" --repo "$REPO_NAME" -
 12. **读代码前先过「代码就绪门」**：Step 0 已确保 `.git` 存在、分支为 `feat/issue-{N}`、并同步到最新（`fetch -q` + `merge --ff-only`）——保证读到的代码是当前最新，不基于过时代码开发。
 13. **TDD 红/绿分提交（默认拆分）**：一竖切片一测试——先提交失败测试（`test(...)`，证明"先有契约"），再提交最小实现使其通过（`feat(...)`）；极小改动可合并，默认拆分。git log 可追溯/bisect 定位，防"实现后补测凑数"。
 14. **测试 seam 先协商**：编码前明确公开接口/测试边界（复用已有 seam > 新建，放尽量高），必要时在方案/评论声明；bug 修复**先写能复现症状的失败测试（红）**→修→绿→回归，无红测试不修复。
+15. **Agent feedback 审视（必做环节；提交可选）**：tasks complete 之前审视一次是否遇 CLI/技能体验问题、有无明确可执行建议；**仅在有明确建议时**调用 `grape feedback submit` 上报（无建议不调用）；审视动作写入 tasks complete `actions`，每任务 ≤2 条、429 即停、失败静默不影响主流程（命令样例见 runbook Step 8/4）。
 
 ## §4.9 关联仓库多仓库开发（当 `$GRAPE_LINKED_REPOS` 非空时）
 
@@ -220,12 +221,5 @@ grape git-repo pulls comments create --owner "$REPO_OWNER" --repo "$REPO_NAME" -
 - Grape CLI 全命令：`references/grape-cli-reference.md`
 - 各流程与 Api 用法：`references/new-dev-flow.md`（新开发）、`references/pr-optimization-flow.md`（代码优化）
 - 通用方法：`references/spec-driven-development.md`、`references/planning-and-task-breakdown.md`、`references/test-driven-development.md`、`references/incremental-implementation.md`、`references/code-review-and-quality.md`
-- **Agent feedback 审视（必做环节；是否提交可选）**——处理结束审视一次是否遇 CLI/技能体验问题、有无明确建议；**仅在有明确可执行建议时**调用下方命令上报（无建议不调用）——命令样例（tk_ 自动反查上下文，只需 title/description）：
-  ```bash
-  grape feedback submit --category suggestion --feedback_kind cli_ux \
-    --title "grape 命令与文档不符：关于 --xxx" \
-    --description "grape <命令> 实测 --yyy 不存在，与 grape-cli-reference.md 不符；需 --help 反复试错。"
-  ```
-  ⚠️ 触发（有则上报，无则跳过）：命令/参数报错与文档不符、命令缺失、依赖 --help 反复试错、token/步骤浪费。**每任务 ≤2 条，429 即停，失败静默不影响主流程**；`grape commands feedback` 未见命令 → 不启用，不 curl 兜底。
 
 > ⚠️ **任务结束**：完成所有业务动作（建 PR/评论/A2A 交办）后，**必须按 runbook 收尾步骤调用 `grape tasks complete` 自报完成，然后**结束任务**，不要继续思考或等待输入。A2A 交办成功不等于任务结束。

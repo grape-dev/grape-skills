@@ -105,6 +105,7 @@ skill 创建流水线的 **qa 环节**（grape-skill-dev：vod → issue → cod
 5. **检查报告标注位置和修正建议**：不合规项给 `文件:行号 + 问题 + 修正建议`。
 6. **检查通过 + PR 未合入必须 `pending-review`**：置审核点触达用户拍板（参考 qa-cli Step 6b）；`pending-review` 不终态化，本轮仍 `tasks complete`（next_step=reply_comment）；用户确认合入后 `review-pass target=done` + 显式 `git-repo pulls merge` + **A2A 交办 sre agent**（合入成功必须 A2A sre，否则 SRE 收不到后续发布/上传任务），要求修改则 `review-reject`。
 7. **结构化产出**：`grape tasks complete` 结构化字段（actions/conclusion/artifacts/issue_summary）真实填充；只传 result_text 丢归档。
+8. **Agent feedback 审视（必做环节；提交可选）**：处理结束审视一次是否遇 CLI/技能体验问题、有无明确可执行建议；**仅在有明确建议时**调用 `grape feedback submit` 上报（无建议不调用）；每任务 ≤2 条、429 即停、失败静默不影响主流程（命令样例见参考区）。
 
 ## 参考
 
@@ -113,12 +114,5 @@ skill 创建流水线的 **qa 环节**（grape-skill-dev：vod → issue → cod
 - 事实基线（交叉验证）：`references/grape-cli-reference.md`
 - 安装与升级 grape CLI：`references/grape-cli-installation.md`
 - 撰写规范：`grape-skill-generator/references/spec-reference.md`
-- **Agent feedback 审视（必做环节；是否提交可选）**——处理结束审视一次是否遇 CLI/技能体验问题、有无明确建议；**仅在有明确可执行建议时**调用下方命令上报（无建议不调用）——命令样例（tk_ 自动反查上下文，只需 title/description）：
-  ```bash
-  grape feedback submit --category suggestion --feedback_kind skill_quality \
-    --title "grape skill 校验命令与文档不符：关于 --xxx" \
-    --description "grape <命令> 实测 --yyy 不存在，与 grape-cli-reference.md 不符；期望支持 ...。"
-  ```
-  ⚠️ 触发（有则上报，无则跳过）：命令/参数报错与文档不符、命令缺失、依赖 --help 反复试错、token/步骤浪费。**每任务 ≤2 条，429 即停，失败静默不影响主流程**；`grape commands feedback` 未见命令 → 不启用，不 curl 兜底。
 
 > ⚠️ **任务结束**：完成检查/评论/A2A 分流后，**必须按 runbook Step 7 调用 `grape tasks complete` 自报完成，然后**结束任务**，不要继续思考或等待输入。A2A 交办成功不等于任务结束。
