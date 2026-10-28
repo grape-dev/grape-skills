@@ -5,9 +5,8 @@ description: |
   面向 jiuwenswarm 领域模板仓库的领域 Swarm 二次开发实施（Grape Coding 第三站）：按 domain-issue Spec 在基线 jiuwenswarm 上改造
   前后端——后端扩展 RPC+SQLite 落库+REST 网关；前端功能页+Api/Store+品牌；领域 Agent+技能；交付
   自检交 domain-qa。产出须可用：RPC 4 参异步契约、get_config、gateway 生效、前端可编译、页签
-  插任务(chat)下对话→委派→RPC→落库闭环。account 实坑：开放对话代办功能必建
-  <domain>_gateway_tool.py 并注册进 interface_deep.py。finance 实坑：扩展模块必须绝对导入，
-  禁相对导入（No module named 'jiuwenswarm.loaded_extension' → 全域 RPC unknown method）。
+  插任务(chat)下对话→委派→RPC→落库闭环。开放对话代办功能必建
+  <domain>_gateway_tool.py 并注册进 interface_deep.py。扩展模块必须绝对导入，禁相对导入（No module named 'jiuwenswarm.loaded_extension' → 全域 RPC unknown method）；扩展子类必须完整实现基类抽象方法
   面板除内部布局外必须声明宿主容器占位（多面板平铺 `flex:1 1 0%`+`width:100%`），前端改动后
   build+视觉自检属交付义务。
 tools:
@@ -73,7 +72,7 @@ tools:
 
 领域 Swarm 工厂流水线的**第三站（实施核心）**：
 
-- **职责内**：按 `<spec>` 在基线仓库 develop 分支上改造 jiuwenswarm 的**后端与前端代码**
+- **职责内**：按 `<spec>` 在基线仓库主分支（main/master，两皆无取远端默认分支）上改造 jiuwenswarm 的**后端与前端代码**
   （扩展+RPC 落库 → 前端功能页面 → 界面品牌适配 → Agent/技能 → 自检脚本就位 → 文档）→ 建 PR → A2A 交办 `domain-qa`（验收由其全量执行）。
 - **职责外**：不产出质检结论（domain-qa）、不部署运行（domain-sre）。
 - **核心心法**：本技能不是"写一套领域 SKILL/Agent 定义"就结束，而是**要把功能真真切切做进 jiuwenswarm 的界面对话框体系里**——
@@ -125,9 +124,9 @@ tools:
     `public/legal-ai-logo.svg`、i18n。
 
 #### C2 落地模式确认
-- 落地模式**固定为模式 B（v2.4，无选项）**：基线模板仓库 `develop` 分支**只读**；当前开发分支 =
-  从 develop 新建的 `issue-{N}` / `feat/issue-{N}`（由 spec §二 落地信息给出），二次开发增量全部落在
-  当前开发分支；完成后 PR 合回 develop。**禁止**派生新仓库（模式 A 已废弃）、**禁止**直接在 develop 上提交。
+- 落地模式**固定为模式 B（v2.4，无选项）**：基线模板仓库主分支（`main`/`master`，两皆无取远端默认分支）**只读**；当前开发分支 =
+  从基线分支新建的 `issue-{N}` / `feat/issue-{N}`（由 spec §二 落地信息给出），二次开发增量全部落在
+  当前开发分支；完成后 PR 合回基线分支。**禁止**派生新仓库（模式 A 已废弃）、**禁止**直接在基线分支上提交。
 
 #### C3 领域架构设计（实施前落定）
 - 结合 `<spec>` 功能模块规格 + 角色表复述划功能/拆角色/定流程/配信号（详见
@@ -179,7 +178,10 @@ tools:
    （读 config.yaml）REST 网关不加载、后端不可用——两份必须同步（见 extension-implementation-guide.md）。
 2. 新建 `extensions/<domain>_platform/extension.yaml`（`id: <domain>_platform`）。
 3. 新建 `extensions/<domain>_platform/extension.py`（照抄**已验证可用的 finance 先例形状**：
-   `ApplicationPluginExtension` 子类 + `bind_web_channel(self, channel, services)` for 循环
+   `ApplicationPluginExtension` 子类 + **完整实现基类抽象方法 `async def initialize(self, config)` /
+   `async def shutdown(self)`**（漏实现 → 实例化处抛 `TypeError: Can't instantiate abstract class ... with
+   abstract methods initialize, shutdown` → 插件从未被注册 → 全域 `<domain>.*` RPC `unknown method`，finance 实坑）+
+   `bind_web_channel(self, channel, services)` for 循环
    `channel.register_method("<domain>.<name>", _make_handler(channel, name))` +
    **`async def register_extensions(registry)`**（必须 async，loader 以 await 调用）返回插件实例；
    内部模块引用**一律绝对导入**（v4.4 铁律，finance 实坑）：`from jiuwenswarm.extensions.<domain>_platform.<domain>_backend import ...`，
@@ -194,6 +196,13 @@ tools:
    同步直查 SQLite，不依赖 REST 端口），失败才回退 REST 网关——规避领域网关端口与主 gateway 冲突）。
 - 实施完成标志：每个 Spec 功能点都有 RPC；写操作 SQLite 落库；对照表逐项打勾完成。
 - ⚠️ **后端可用性铁律（编码时遵守，运行级验收统一由 domain-qa 一次性完成）**：
+  - **扩展子类必须可实例化（finance 实坑，v4.5 补充）**：`class <Domain>PlatformExtension(ApplicationPluginExtension)`
+    必须完整实现基类抽象方法 `async def initialize(self, config)` 与 `async def shutdown(self)`——
+    漏实现 → 在实例化 `<Domain>PlatformExtension()` 处直接抛
+    `TypeError: Can't instantiate abstract class ... with abstract methods initialize, shutdown` →
+    插件从未被注册 → 全域 `<domain>.*` RPC `unknown method`、前端所有功能页"数据加载失败"；
+    **自检脚本 `check_extension_abstract_methods` 会拦截**（与断言 8a2 同属"静态存在≠可用"类别），
+    照骨架写一次就对（可仅打日志，但方法必须存在）；
   - 入口 `register_extensions` **必须 `async def`**（`ExtensionLoader` 以 await 调用，写 `def` 扩展注册不上、功能不可用）；
   - **RPC handler 必须 `async def h(ws, req_id, params, session_id)` 且自行 `await channel.send_response(ws, req_id, ok=..., payload=...)`**
     ——这是 `channel.register_method` 的硬契约（`_ApplicationPluginChannel` 按 4 参调用并等待 handler 自行回包）；
@@ -397,9 +406,9 @@ tools:
   git add -A
   git commit -m "feat(<domain>): <Domain>Swarm 领域二次开发实施\n\nCloses #$ISSUE_NUMBER"
   git push origin <spec 二落地分支名>
-  # ② grape CLI 建 PR（base 固定 develop——C2 铁律：PR 合回只读基线，禁止派生子仓库）
+  # ② grape CLI 建 PR（base = 基线主分支 main/master，两皆无取远端默认分支——C2 铁律：PR 合回只读基线，禁止派生子仓库）
   grape git-repo pulls create --owner "$REPO_OWNER" --repo "$REPO_NAME" \
-    --head <spec 二落地分支名> --base develop \
+    --head <spec 二落地分支名> --base <基线主分支 main/master（或远端默认分支）> \
     --json '{"title":"<Domain>Swarm 领域二次开发实施","description":"<引用 C3 设计摘要 + 交付物清单>","close_related_issue":true}'
   # 建成功 → 记录 pr_number 供评论/A2A 引用；失败重试 ≤3 次
   ```
@@ -468,6 +477,13 @@ def _make_handler(channel, sub):
 
 class <Domain>PlatformExtension(ApplicationPluginExtension):
     plugin_id = "<domain>_platform"
+    # ✅ 基类抽象方法必须完整实现（漏实现 → 实例化抛 TypeError:
+    #    Can't instantiate abstract class ... with abstract methods initialize, shutdown
+    #    → 插件未注册 → 全域 <domain>.* RPC unknown method，finance 实坑）
+    async def initialize(self, config):
+        pass                                              # 可仅打日志，但方法必须存在
+    async def shutdown(self) -> None:
+        return None
     def bind_web_channel(self, channel, services):         # ← 基类契约（不是 initialize(binding_web_channel)）
         for sub in _<DOMAIN>_RPC_METHODS:                  # ("health", "case.list", "case.create", ...)
             channel.register_method(f"<domain>.{sub}", _make_handler(channel, sub))
@@ -544,7 +560,9 @@ import logoIcon from '/<domain>-ai-logo.svg';         // 左上角图标按领�
 9. **A2A / CLI 失败降级**：`grape a2a handoff` 非 2xx 或超时（CLI 退出码 ≥400 即 HTTP 透传）→ 重试至多 3 次；仍失败 → 评论注明，标记人工介入。
    其他 CLI 命令（`issues detail` / `pipeline` / `comments create` 等）出错时**先看完整 stderr**（去掉 `| tail` 截断，`2>&1` 保留 stderr）→ 不反复盲试同一命令；命令不识别时先 `grape refresh` 再重试。
 10. **一条流水线只跑一次实施**：确认 payload 无 `coding:a2a_event` 才执行核心改动。
-11. **前后端必须真正可用（不只是文件就绪）**：`async def register_extensions` + **RPC handler 4 参契约
+11. **前后端必须真正可用（不只是文件就绪）**：**扩展子类可实例化**（`class <Domain>PlatformExtension` 必须
+    完整实现基类抽象方法 `initialize`/`shutdown`，漏实现 → 实例化抛 `TypeError: Can't instantiate abstract class`
+    → 插件未注册、全域 RPC `unknown method`，finance 实坑）+ `async def register_extensions` + **RPC handler 4 参契约
     （`async def h(ws, req_id, params, session_id)` + `send_response`）** + **WS 成功回包 `payload` 必须是业务数据本体
     （`result.get("data")`），禁止整包下发 `payload=result or {}`（否则前端 `res.items` 取空、页面"暂无资产"，
     finance 实坑）** + 配置经 `get_config()` 读取 + **扩展模块绝对导入（❌ 禁相对导入，finance 实坑：

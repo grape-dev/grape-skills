@@ -89,7 +89,7 @@
 
 ## 落地信息
 - 产品命名：<Domain>Swarm · …
-- 落地模式：B 当前仓库 develop 分支增量（默认）/ A 新仓库
+- 落地模式：B 当前仓库主分支（main/master，两皆无取远端默认分支）增量（默认）/ A 新仓库
 - 目标仓库：<owner>/<domain>swarm
 - 扩展 id：<domain>_platform；RPC 前缀 <domain>.*
 - 领域网关端口：1921x

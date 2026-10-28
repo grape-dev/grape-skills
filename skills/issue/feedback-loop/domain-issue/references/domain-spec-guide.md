@@ -8,7 +8,7 @@
 
 > 领域 Spec 的灵魂（相对 eduSwarm 模式的最大升级）：**不只是"对话型领域技能"，
 > 还要有"可点可查可落库"的领域功能模块**——前端左侧导航页签（如案件管理）+ 后端 RPC（`legal.case.*`）。
-> 参考先例 = 基线仓库 `jiuwenswarm`（develop 分支）内的 `extensions/legal_platform/` + 前端 `LegalWorkbenchPanel`。
+> 参考先例 = 基线仓库 `jiuwenswarm`（main/master，两皆无取远端默认分支）内的 `extensions/legal_platform/` + 前端 `LegalWorkbenchPanel`。
 
 ## 一、领域画像（承接 vod，补全用户场景）
 
@@ -24,15 +24,15 @@
 ## 二、落地信息（二次开发落点，关键决策表）
 
 > 模板 `jiuwenswarm` 是派生之源；所有领域能力走**扩展层**，不侵入框架核心。
-> ⚠️ **落地模式固定（v2.4）**：基线模板仓库 `develop` 分支为**只读基线**，二次开发在从 develop 新建的
-> `issue-{N}` 开发分支上增量实现（同仓多领域，完成 PR 合回 develop）。**不再提供「模式 A 新仓库派生」，
-> 不再询问用户落地方式**。
+> ⚠️ **落地模式固定（v2.4）**：基线 = 模板仓库主分支（`main`/`master`，两皆无取远端默认分支）且为**只读基线**，
+> 二次开发在从基线分支新建的 `issue-{N}` 开发分支上增量实现（同仓多领域，完成 PR 合回基线分支）。
+> **不再提供「模式 A 新仓库派生」，不再询问用户落地方式**。
 
 | 决策点 | 取值（固定，不提供选项） | 说明 |
 |--------|------|------|
 | 落地模式 | **模式 B（当前模板仓库改造）** | 固定；新仓库派生（模式 A）已废弃 |
-| 基线分支 | `develop`（只读） | 只从 develop 派生；**禁止直接改 develop** |
-| 开发分支 | `issue-{N}`（从 develop 新建，如 `feat/issue-1`）| 二次开发增量全部落在开发分支，完成 PR 合回 develop |
+| 基线分支 | `main`/`master`（只读；两皆无 → 远端默认分支）| 只从基线分支派生；**禁止直接改基线分支** |
+| 开发分支 | `issue-{N}`（从基线分支新建，如 `feat/issue-1`）| 二次开发增量全部落在开发分支，完成 PR 合回基线分支 |
 | 落地位置 | `<repo>/jiuwenswarm/extensions/<domain>_platform/` | 固定 |
 | Agent 配置目录 | `<repo>/jiuwenswarm/resources/agent/<domain>_agent_configs/` | 固定 |
 | 技能目录 | `<repo>/jiuwenswarm/resources/agent/workspace/skills/`（内置目录，`source='builtin'`）；**交付物必须含 `skills.install <技能名>` 安装说明**（装到用户技能目录后 source 变 `local`，才能出现在前端「技能→我的技能」，否则 UI 不可见） | 固定 |
