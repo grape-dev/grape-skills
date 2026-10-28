@@ -7,6 +7,22 @@ domain 领域工厂自检脚本（domain-qa 验收权威版，domain-coding 交�
 skills/domain-qa/references/qa-checklist.md 与 skills/domain-coding/references/delivery-and-docs-guide.md）。
 权威版本维护在 skills/domain-qa/references/scripts/，两技能目录内容保持一致（勿分叉修改）。
 
+历史:
+- v2.7: 新增"扩展子类可实例化"检查（finance 实坑）——继承 ApplicationPluginExtension/BaseExtension
+  的子类必须实现抽象方法 initialize/shutdown，漏实现则实例化抛
+  TypeError: Can't instantiate abstract class ... with abstract methods initialize, shutdown，
+  插件未注册、全域 <domain>.* RPC unknown method。
+- v2.8: 新增"Agent 领域工具全量注册"检查（24z，对应 SKILL.md v3.4 / coding v4.3，account 实坑）——
+  逐个 extensions/*_platform/*_gateway_tool.py 提取 @tool 工具名，验证 interface_deep.py 有
+  _register_shared_tool 注册块；缺注册 → 工具不在模型工具链，主对话代办"只聊不做、零落库"
+  （account 实坑：发票/凭证页面齐全、WS RPC 全通，但主对话"帮我登记发票"只回话术、SQLite 行数不变）。
+- v2.9: 新增"扩展模块绝对导入"检查（24b，对应 SKILL.md v3.5 / coding v4.4，finance 实坑）——
+  loader 以 importlib.util.spec_from_file_location("jiuwenswarm.loaded_extension.<name>", entry)
+  动态加载 extension.py，磁盘无 jiuwenswarm.loaded_extension 父包；扩展内模块残留相对导入
+  from .xxx import → 报 No module named 'jiuwenswarm.loaded_extension' → 扩展整体加载失败、
+  全域 <domain>.* RPC 全部 unknown method（finance 实坑：46 个 RPC 全丢）。扫描
+  extensions/<domain>_platform/*.py 全部模块，发现相对导入 → FAIL（改绝对导入）。
+
 用法:
     python validate_domain_project.py <repo_path> [--domain <domain>] [--verbose]
 
@@ -93,6 +109,43 @@ def extract_domain_rpc_names(py_text: str, domain: str) -> set[str]:
                 name = f"{domain}.{name}"
             names.add(name)
     return names
+
+
+def find_extension_classes(py_text: str) -> list[dict]:
+    """提取 extension.py 中全部顶层 class 定义，返回 {name, bases, body, line}。
+
+    用于"扩展子类可实例化"检查（finance 实坑）：继承 ApplicationPluginExtension/BaseExtension
+    的子类若漏实现抽象方法 initialize/shutdown，实例化时抛
+    ``TypeError: Can't instantiate abstract class ... with abstract methods initialize, shutdown``，
+    插件从未注册 → 全域 <domain>.* RPC 全部 unknown method。
+    """
+    classes = []
+    body: list[str] = []
+    current: dict | None = None
+    line_no = 0
+    for raw in py_text.splitlines():
+        line_no += 1
+        m = re.match(r"^class\s+(\w+)\s*\(([^)]*)\)\s*:", raw)
+        if m:
+            if current is not None:
+                current["body"] = "\n".join(body)
+                classes.append(current)
+            current = {"name": m.group(1), "bases": m.group(2).strip(), "body": "", "line": line_no}
+            body = []
+            continue
+        if current is not None:
+            # 顶层新定义（class / def / async def）结束当前类体
+            if re.match(r"^(class\s|def\s|async\s+def\s)", raw):
+                current["body"] = "\n".join(body)
+                classes.append(current)
+                current = None
+                body = []
+            else:
+                body.append(raw)
+    if current is not None:
+        current["body"] = "\n".join(body)
+        classes.append(current)
+    return classes
 
 
 def load_yaml_text(p: Path) -> str:
@@ -188,6 +241,79 @@ def main() -> int:
             check.warn("WS payload 契约",
                        f"{ext_py.name} 含 send_response 但未解析到 result.get('data') 解包写法，"
                        "请人工确认成功回包解出业务数据本体（禁止整包 result / {ok,data}）")
+        # 可用性铁律 6：扩展子类可实例化（finance 实坑）——继承 ApplicationPluginExtension/BaseExtension
+        # 的子类必须完整实现基类抽象方法 initialize/shutdown，否则实例化抛
+        #   TypeError: Can't instantiate abstract class <Domain>PlatformExtension
+        #              with abstract methods initialize, shutdown
+        # → 插件未注册 → 全域 <domain>.* RPC 全部 unknown method（前端所有功能页"数据加载失败"）。
+        # 仅对继承 ApplicationPluginExtension/BaseExtension 的类校验（ManifestApplicationPlugin 已实现，跳过）。
+        abstract_subclasses = []
+        for cls_def in find_extension_classes(py):
+            parent_names = [b.split("(")[0].strip() for b in cls_def["bases"].split(",") if b.strip()]
+            if "ManifestApplicationPlugin" in parent_names:
+                continue
+            if not any(p in parent_names for p in ("ApplicationPluginExtension", "BaseExtension")):
+                continue
+            missing = []
+            if not re.search(r"^\s*(async\s+)?def\s+initialize\s*\(", cls_def["body"], re.MULTILINE):
+                missing.append("initialize")
+            if not re.search(r"^\s*(async\s+)?def\s+shutdown\s*\(", cls_def["body"], re.MULTILINE):
+                missing.append("shutdown")
+            abstract_subclasses.append((cls_def, missing))
+        if abstract_subclasses:
+            bad = [(c, mn) for c, mn in abstract_subclasses if mn]
+            if bad:
+                detail = "; ".join(
+                    f"{c['name']}(第{c['line']}行)缺抽象方法 {'、'.join(mn)}"
+                    for c, mn in bad)
+                check.fail(
+                    "扩展子类可实例化",
+                    f"继承 ApplicationPluginExtension/BaseExtension 的子类未实现基类抽象方法 → "
+                    f"无法实例化（TypeError: Can't instantiate abstract class ... with abstract methods "
+                    f"initialize, shutdown）→ 扩展加载失败、全域 {domain}.* RPC 全部 unknown method、"
+                    f"前端所有功能页'数据加载失败'（finance 实坑）。{detail}。"
+                    f"修复：给子类补 `async def initialize(self, config)` 与 `async def shutdown(self)`"
+                    f"（对照 video_duplex / ManifestApplicationPlugin 先例，可仅打日志）")
+            else:
+                check.ok("扩展子类可实例化",
+                         f"{len(abstract_subclasses)} 个 ApplicationPluginExtension/BaseExtension 子类均完整实现"
+                         f" initialize/shutdown 抽象方法（可被 loader 正常实例化、注册 RPC）")
+        # 可用性铁律 7：扩展入口模块必须绝对导入（finance 实坑，v4.4/v3.5）——loader 以
+        #   importlib.util.spec_from_file_location("jiuwenswarm.loaded_extension.<name>", entry)
+        #   动态加载 extension.py，磁盘上不存在 jiuwenswarm.loaded_extension 父包；
+        #   入口模块（extension.py）残留相对导入 from .xxx import → 解析父包失败 →
+        #   No module named 'jiuwenswarm.loaded_extension' → 整个扩展加载被跳过、
+        #   全域 <domain>.* RPC 全部 unknown method（finance 实坑：46 个 RPC 全丢）。
+        # 判定分两层：extension.py（loader 直接加载）含相对导入 → FAIL（必改绝对导入）；
+        # 其余内部模块（<domain>_backend.py 等，经绝对导入链以真实包上下文加载）含相对导入
+        # 通常可正常运行 → 仅 WARN 提示（推荐统一绝对导入，避免被 loader 上下文间接加载时触发同款报错）。
+        entry_rel = []
+        other_rel = []
+        for pymod in sorted(ext_dir.glob("*.py")):
+            for lineno, line in enumerate(pymod.read_text(encoding="utf-8").splitlines(), 1):
+                code_part = line.split("#", 1)[0]
+                if re.search(r"(?:^|[;=,\s])from\s+\.[A-Za-z_]", code_part):
+                    (entry_rel if pymod.name == "extension.py" else other_rel).append(
+                        f"{pymod.name}:{lineno}: {line.strip()}")
+        if entry_rel:
+            check.fail("扩展模块绝对导入",
+                       f"扩展入口 extension.py 存在相对导入（loader 动态模块名 jiuwenswarm.loaded_extension.<name> "
+                       f"父包不存在，相对导入报 No module named 'jiuwenswarm.loaded_extension' → 扩展整体加载失败、"
+                       f"全域 {domain}.* RPC unknown method，finance 实坑）："
+                       + "；".join(entry_rel[:5])
+                       + "。修复：改绝对导入 from jiuwenswarm.extensions.<domain>_platform.<module> import ...")
+        elif other_rel:
+            check.warn("扩展模块绝对导入",
+                       f"入口 extension.py 已绝对导入，但内部模块仍有相对导入（loader 只直接加载 extension.py，"
+                       f"内部模块经绝对导入链以真实包上下文加载时相对导入通常可解析；"
+                       f"推荐统一改绝对导入 from jiuwenswarm.extensions.<domain>_platform.<module> import ...，"
+                       f"避免被间接经 jiuwenswarm.loaded_extension 上下文加载时触发"
+                       f" No module named 'jiuwenswarm.loaded_extension'）："
+                       + "；".join(other_rel[:5]))
+        else:
+            check.ok("扩展模块绝对导入",
+                     "扩展内模块全部绝对导入（from jiuwenswarm.extensions.<domain>_platform.<module> import，"
+                     "loader 动态加载不触发 No module named 'jiuwenswarm.loaded_extension'）")
     else:
         check.fail("扩展入口", f"缺少 {ext_py}")
 
@@ -393,6 +519,7 @@ def main() -> int:
         check.ok("Agent 领域工具-文件", f"发现 {len(gw_tool_files)} 个 <domain>_gateway_tool.py 工具文件")
         for gw in gw_tool_files:
             gw_text = load_yaml_text(gw)
+            # 提取 @tool 装饰的工具函数名（兼容 `@tool` / `@tool(...)` / async def）
             names = sorted(set(re.findall(r"@tool(?:\([^)]*\))?\s*\n\s*(?:async\s+)?def\s+(\w+)", gw_text)))
             if not names:
                 names = sorted(set(re.findall(r"(?:async\s+)?def\s+(\w+_gateway_call)\b", gw_text)))

@@ -1,7 +1,7 @@
 # 领域扩展层实现手册
 
 > 配套 `skills/domain-coding/SKILL.md`。
-> **第一参考先例 = 基线仓库 `jiuwenswarm`（develop 分支）的 `extensions/legal_platform/` 实际实现**
+> **第一参考先例 = 基线仓库 `jiuwenswarm`（main/master，两皆无取远端默认分支）的 `extensions/legal_platform/` 实际实现**
 > （其 `extension.py` 用 ApplicationPlugin + `bind_web_channel` 注册 `legal.*` RPC，附带 REST 网关）；
 > EduSwarm `extensions/edu_platform/` 作为第二先例。
 > 所有代码骨架可从 `templates.md` 直接复制改造。
@@ -102,6 +102,11 @@ min_jiuwenswarm_version: "0.2.0"
 
 两种注册模式，二选一：
 
+> ⚠️ **两种模式都必须实现基类抽象方法**：凡继承 `ApplicationPluginExtension`/`BaseExtension` 的扩展子类，
+> 必须先实现抽象方法 `async def initialize(self, config)` 与 `async def shutdown(self)`（可仅打日志）。
+> 漏实现 → Python 在实例化处抛 `TypeError: Can't instantiate abstract class ... with abstract methods
+> initialize, shutdown` → 插件从未注册 → 全域 `<domain>.*` RPC 全部 `unknown method`（finance 实坑，见 SKILL.md 后端可用性铁律）。
+
 - **A. ApplicationPlugin 模式（当前项目 finance 先例已验证，推荐**：`bind_web_channel` 更适合浏览器端
   `webRequest('<domain>.xxx')` 直调，前端功能页面不依赖 LLM 即可用）
   ```python
@@ -124,6 +129,10 @@ min_jiuwenswarm_version: "0.2.0"
 
   class LegalPlatformExtension(ApplicationPluginExtension):
       plugin_id = "legal_platform"
+      async def initialize(self, config):                    # ⚠️ 基类抽象方法必实现（漏实现 → 实例化
+          pass                                               #    TypeError → 插件未注册 → 全域 RPC unknown method）
+      async def shutdown(self):
+          return None
       def bind_web_channel(self, channel, services):
           for sub in LEGAL_RPC_METHODS:                       # ("health", "case.list", "case.create", ...)
               channel.register_method("legal." + sub, _make_handler(channel, sub))

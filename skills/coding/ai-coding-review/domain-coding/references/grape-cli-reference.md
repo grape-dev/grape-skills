@@ -62,10 +62,10 @@ grape git-repo issues list --owner XOcto --repo grape-cli
 | `grape git-repo pulls files --owner <o> --repo <r> --number <n>` | PR 变更文件 |
 
 ```bash
-# 建 PR 示例（分支 feat/issue-5 → develop）
+# 建 PR 示例（分支 feat/issue-5 → 基线主分支 main/master，两皆无取远端默认分支）
 # ⚠️ 参数面以 `grape git-repo pulls create --help` 实测为准（0.3.3 惯例，勿盲抄占位）
 grape git-repo pulls create --owner "$REPO_OWNER" --repo "$REPO_NAME" \
-  --head "feat/issue-$ISSUE_NUMBER" --base develop \
+  --head "feat/issue-$ISSUE_NUMBER" --base main \
   --json '{"title":"<Domain>Swarm 领域二次开发实施","description":"<C3 设计摘要 + 交付物清单>","close_related_issue":true}'
 ```
 

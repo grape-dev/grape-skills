@@ -375,25 +375,43 @@ _HANDLERS = {
 
 
 class <Domain>PlatformExtension(ApplicationPluginExtension):
-    """法务先例结构：RPC 注册 + REST 网关 + 领域上下文注入。"""
+    """法务先例结构：RPC 注册 + REST 网关 + 领域上下文注入。
 
-    def initialize(self, binding_web_channel) -> None:
-        init_db()
-        channel = binding_web_channel
+    ⚠️ ApplicationPluginExtension 基类有两个 @abstractmethod（initialize/shutdown）——
+    漏实现 → 实例化处直接抛 TypeError: Can't instantiate abstract class ... with abstract
+    methods initialize, shutdown → 插件从未注册 → 全域 <domain>.* RPC unknown method（finance 实坑）。
+    """
+
+    async def initialize(self, config):
+        init_db()  # 幂等建表；可仅打日志，但方法必须存在
+
+    async def shutdown(self):
+        return None
+
+    def bind_web_channel(self, channel, services):   # 基类契约（不是 initialize(binding_web_channel)）
         for sub in ("health", "case.list", "case.create", "skills.list", "team.list", "..."):
-            channel.register_method(f"<domain>.{sub}", _mk(sub))
-
-    def initialize_web(self, binding_web_channel) -> None:
-        # 网关：<domain>GatewayHttpHandler 内置；路由 /api/<domain>/<resource> 转 dispatch
-        binding_web_channel.http_server.register_handler("/api/<domain>/*", <Domain>GatewayHandler)
-
-    def initialize_agent_hook(self, binding_agent_hook) -> None:
-        binding_agent_hook.before_system_prompt_build.append(_make_hook())  # 领域上下文（二段式能力回答见 §7）
+            channel.register_method(f"<domain>.{sub}", _make_handler(channel, sub))
+        # 领域上下文 hook（二段式能力回答见 §7）可另挂：before_system_prompt_build.append(_make_hook())
 
 
-def _mk(sub):
-    def _h(p):
-        return dispatch_<domain>_rpc(sub, p or {})
+async def register_extensions(registry, *args):
+    plugin = <Domain>PlatformExtension()
+    registry.register_application_plugin(plugin)      # 必须登记，否则 WS 方法不绑定
+    cfg = get_config() or {}
+    if (cfg.get("<domain>_gateway") or {}).get("enabled"):
+        start_<domain>_gateway(...)                   # 或 <Domain>GatewayHandler 挂载
+    return [plugin]
+
+
+def _make_handler(channel, sub):
+    async def _h(ws, req_id, params, session_id):     # 4 参异步契约，自行 send_response
+        try:
+            result = dispatch_<domain>_rpc(sub, params or {})
+        except Exception as exc:
+            await channel.send_response(ws, req_id, ok=False, error=str(exc))
+            return
+        data = result.get("data") if isinstance(result, dict) else {}
+        await channel.send_response(ws, req_id, ok=True, payload=data or {})
     return _h
 
 

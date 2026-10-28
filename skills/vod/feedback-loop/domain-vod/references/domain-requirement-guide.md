@@ -4,7 +4,7 @@
 
 ## 一、知识基线速览（模板与先例）
 
-**基线模板项目 `jiuwenswarm`（develop 分支，派生之源，Apache-2.0）**：
+**基线模板项目 `jiuwenswarm`（main/master 分支，两皆无取远端默认分支；派生之源，Apache-2.0）**：
 
 ```text
 jiuwenswarm/
@@ -34,7 +34,7 @@ jiuwenswarm/
 └── start-backend.bat / start.sh          # 启动脚本
 ```
 
-**最近先例 `legal_platform`（法务 swarm，当前项目 develop 分支产物，**第一条实施参考**）**：
+**最近先例 `legal_platform`（法务 swarm，当前项目主分支产物，**第一条实施参考**）**：
 
 - 后端：`extensions/legal_platform/` 以 `ApplicationPluginExtension` 暴露 `legal.*` RPC（12+ 个：
   `legal.contract.review` / `legal.document.draft` / `legal.case.create|list|get` / `legal.search_law`
@@ -65,7 +65,7 @@ eduSwarm/
 | 目标用户 | 谁在用？（部门/角色/场景） | 公司法务部 / 律所律师 / 医院科室 |
 | 领域任务 | 最想解决的 2-3 个日常任务 | 合同审查、法规检索、文书生成、案件管理、合规清单 |
 | 产品命名 | `<Domain>Swarm` + 中文品牌名 | LegalSwarm · 法务智能工作台 |
-| 落地模式 | 模式 A 新仓库 / 模式 B 当前模板仓库改造 | 现改 jiuwenswarm（develop 分支） |
+| 落地模式 | 模式 A 新仓库 / 模式 B 当前模板仓库改造 | 现改 jiuwenswarm（main/master 分支，两皆无取远端默认分支） |
 | 功能模块期望 | 想在**前端左侧导航看到哪些可点页面**？对应**后端存哪些数据**？**每个功能打开后要能做什么操作（增/删/改/查/报表）、看到哪些字段**？ | 案件管理（列表/详情/建档、可新增/编辑/删除），文书起草，合同审查，法务团队…全部落库 |
 | 对话代办操作期望 | **用户想通过主对话直接让 AI 代办哪些操作**？（查/录/改/删/报表，哪些允许对话代办） | 政策法规库：对话"帮我查一下 XX 法规"→真实 `gov.policy.search` 返回结果；"帮我录入/导入这条法规"→真实 `gov.policy.import` 落库；"列出最近 5 条政策"→真实 list。删除/修改慎用对话代办，页面操作为主 |
 | 产品设计细节 | 每个功能**做"能用的壳子"要的细节（gov 实测教训）**：列表**每列字段/查询条件/分页**；新增·编辑表单字段（必填/默认值/**校验规则**：长度·格式·唯一）；操作按钮（新增/编辑/删除/状态流转）；删除是否二次确认；**空数据/加载中/操作失败分别显示什么** | 案件建档表单：案由必填≤100 字、当事人必填、金额数字、状态下拉；删除案件弹确认框；无案件时空态提示 + "新建案件"引导 |
@@ -87,7 +87,7 @@ eduSwarm/
      只写"列表+CRUD"会生成"能看不能用的壳子"，gov 已踩坑）
    - 「你想要**几个领域专家角色**（LEADER + 几人）？大致分工？」
    - 「产品名想叫什么？比如 LegalSwarm？中文品牌名？」
-   - 「在 jiuwenswarm 的 develop 分支上直接增量实现，对吗？」
+   - 「在 jiuwenswarm 的主分支（main/master，两皆无则默认分支）上直接增量实现，对吗？」
 2. 每次 1-3 个问题，不重复已确认项。
 3. **≤3 轮**；超限建「待澄清」Issue（body 列出已获取/缺失清单），主动给占位假设，不阻塞。
 
@@ -122,7 +122,7 @@ assignees: []
 - `<Domain>Swarm`：LegalSwarm · 法务智能工作台
 
 ### 4. 落地模式
-- 模式 B：当前模板仓库 jiuwenswarm **develop 分支**增量实现（默认）
+- 模式 B：当前模板仓库 jiuwenswarm **主分支（main/master，两皆无取远端默认分支）增量实现（默认）
 - 模式 A：新仓库（从 jiuwenswarm 模板派生）✩ 待确认
 
 ### 5. 功能模块期望（前端左侧导航页签 + 后端能力 + 每功能操作方法 + 产品设计细节）
@@ -161,8 +161,8 @@ POST /api/a2a
     "readiness": "ready",                            // v2 新增：ready / almost-ready（needs-discussion 禁止交办）
     "review_items": ["落地模式 A/B 需在 Spec 决策表确认"],  // v2 新增：almost-ready 时的待复核项，ready 可空
     "next_hop": "coding",                            // v2 新增：提示 issue 完成 Spec 后继续交办 domain-coding
-    "skill_hints": "参考领域 Spec 设计指南 references/domain-spec-guide.md，复用 jiuwenswarm（develop 分支）模板 + 仓库内 legal_platform 先例（含前端功能模块与品牌定制）",
-    "knowledge": {"lar_participants": 1, "template_repo": "D:/code/jiuwenswarm", "branch": "develop", "reference_repo": "D:/code/jiuwenswarm/jiuwenswarm/extensions/legal_platform"},
+    "skill_hints": "参考领域 Spec 设计指南 references/domain-spec-guide.md，复用 jiuwenswarm（main/master，两皆无取远端默认分支）模板 + 仓库内 legal_platform 先例（含前端功能模块与品牌定制）",
+    "knowledge": {"lar_participants": 1, "template_repo": "D:/code/jiuwenswarm", "branch": "main", "reference_repo": "D:/code/jiuwenswarm/jiuwenswarm/extensions/legal_platform"},
     "allowed_agents": ["issue", "coding", "qa", "sre"]   // 必须含 coding，保证第二跳
   }
 }

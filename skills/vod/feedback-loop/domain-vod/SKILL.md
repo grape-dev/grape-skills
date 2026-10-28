@@ -76,7 +76,7 @@ domain-vod（引导收敛+建 Issue，产出二次开发功能需求）
 **知识基线（模板与先例，必须最先读取）**：
 
 ```text
-jiuwenswarm/                  # ★ 基线模板项目（develop 分支，二次开发的改造对象与派生之源，可本地读取）
+jiuwenswarm/                  # ★ 基线模板项目（main/master 分支，两皆无取远端默认分支；二次开发的改造对象与派生之源，可本地读取）
 └── jiuwenswarm/              # 主平台包
     ├── extensions/
     │   └── legal_platform/   # ★★★ 最近先例：法务 swarm 完整实现（ApplicationPlugin RPC + REST 网关 + SQLite 落库）
@@ -112,7 +112,7 @@ eduSwarm/                     # ★ 远先例（早期领域 swarm，仅作模�
 ### 场景 A：开发者声音引导建 Issue
 
 #### A1 项目知识基线（必须最先）
-- 读取基线仓库 `jiuwenswarm`（develop 分支）结构：README + `jiuwenswarm/extensions/legal_platform/`
+- 读取基线仓库 `jiuwenswarm`（main/master 分支，两皆无取远端默认分支）结构：README + `jiuwenswarm/extensions/legal_platform/`
   （最近先例）+ `channels/web/frontend/src/components/LegalWorkbenchPanel/` + `services/legalApi.ts`
   + `utils/frontendPlatform.ts` + `components/SessionSidebar/index.tsx` + `public/legal-ai-logo.svg` + `resources/agent/`。
 - 对照法务实现掌握「在 jiuwenswarm 上做一个领域 Swarm 需要改什么」：
@@ -137,7 +137,7 @@ grape git-repo pulls list --owner "$REPO_OWNER" --repo "$REPO_NAME" --state all 
 | 目标用户 | 谁在用？（公司法务部/律所律师/医院科室…） |
 | 领域任务 | 最想解决哪 2-3 个日常任务？（合同审查/法规检索/案件管理…） |
 | 产品命名 | `<Domain>Swarm` + 中文品牌名？（如 LegalSwarm · 法务智能工作台） |
-| 落地模式 | 模式 A 新仓库 / 模式 B 当前模板仓库改造（流水线默认 develop 分支改造） |
+| 落地模式 | 模式 A 新仓库 / 模式 B 当前模板仓库改造（流水线默认在主分支 main/master 上改造，两皆无取远端默认分支） |
 | **功能模块期望** | 想在**前端左侧导航新增哪些可点页面**？对应**后端要新增哪些 RPC、存哪些数据**？（如：案件管理列表+建档、文书起草、合同审查…全部落库）**每个功能用户要能做什么操作、看到哪些数据**？（新增/修改/删除/查询/报表，连同落库字段一起问清——作为 issue 产品设计与交互闭环设计的输入） |
 | **对话代办操作期望** | 除了页面可点，**用户想通过主对话让 AI 代办哪些操作**？（如政策法规库：对话说"帮我查一下 **XX** 法规/政策"→ 真实执行 `gov.policy.search` 返回可验证结果；"帮我录入/导入一条法规"→ 真实执行 `gov.policy.import` 落库）——每个功能**列表/查询/录入/修改/删除哪些动作允许对话代办**，作为 Spec 段 2「对话代办操作闭环」与技能「可执行通道段」的输入（gov 实测：只做页面不做对话代办 = 模型"只聊不做"，功能名存实亡） |
 | **产品设计细节** | **每个功能的"可用性"细节（gov 实测：只写"列表+表单+CRUD"会做出能看不能用的壳子）**：列表每列字段/查询条件/分页；新增·编辑表单字段（必填、默认值、**校验规则**：长度/格式/唯一）；操作按钮（新增/编辑/删除/状态流转）；删除是否二次确认；空数据/失败/加载中分别显示什么（这四类建 issue 时必须随功能一并写清，作为 domain-issue 段 1 产品设计输入） |

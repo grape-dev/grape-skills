@@ -16,7 +16,7 @@ grape issues detail --owner "$REPO_OWNER" --repo "$REPO_NAME" --number "$ISSUE_N
 
 ```bash
 # A1 知识基线（必须最先——未读基线前不分析）：
-# 本地读取基线仓库 jiuwenswarm（develop 分支）：README + jiuwenswarm/extensions/legal_platform/（最近先例）
+# 本地读取基线仓库 jiuwenswarm（main/master 分支，两皆无取远端默认分支）：README + jiuwenswarm/extensions/legal_platform/（最近先例）
 #   + channels/web/frontend/src/components/{LegalCasePanel,...}/ + services/legalApi.ts
 #   + stores/legalStore.ts + utils/frontendPlatform.ts + components/SessionSidebar/index.tsx
 #   + public/legal-ai-logo.svg + resources/agent/
