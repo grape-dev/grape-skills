@@ -173,6 +173,20 @@ grape a2a handoff --json '{
 - ⚠️ A2A 前检查 pipeline：已含 `issue:a2a_event` → **不要重复 A2A**，直接进入 Step 6（`next_step=reply_comment`）。
 - ⚠️ A2A 失败重试 ≤3 次；仍失败 → 评论说明，`next_step` 标注需人工介入。
 
+### Step 5b · Agent feedback 审视（必做，紧邻收尾前；提交可选）
+> 环节必做：**tasks complete 之前**审视一次是否遇 CLI/技能体验问题、有无明确可执行建议；**仅在有明确建议时**调用下方命令上报（无建议不调用）。审视结论写入 Step 6 `actions`，便于归档可见。
+
+```bash
+# ⚠️ 有明确建议时：只需传 category/title/description/feedback_kind；
+#   仓库/任务/技能/event_seq 由服务端从本次会话的 GRAPE_SESSION_TOKEN 自动归属（Agent 无需、也不应传）；
+#   每任务 ≤2 条，429 即停不重试；`grape commands feedback` 未见命令 → 不启用，不 curl 兜底；body 不含 token/密钥/内部路径
+grape feedback submit --category suggestion --feedback_kind skill_quality \
+  --title "grape 命令与文档不符：关于 --xxx" \
+  --description "grape <命令> 实测 --yyy 不存在，与 grape-cli-reference.md 不符；需 --help 反复试错。"
+```
+- **审视触发**（有则上报，无则跳过）：命令/参数报错与文档不符、命令缺失、依赖 --help 反复试错、token/步骤浪费、需求引导/澄清流程指引与实际 CLI 行为偏差。
+- **提交失败静默**：feedback 是附带动作，失败不影响后续收尾（已在 tasks complete 前，直接继续 Step 6）。
+
 ### Step 6 · 任务完成流程（必做，任何分支都必须执行到最后）
 > ⚠️ **强约束：本技能收尾 = 调 `grape tasks complete`（情形一）**。这是**最后一个动作**，任何分支（4a/4b/4c/5、以及"已处理/无需动作"）都必须执行，**评论发完 ≠ 任务完成**。若先回读 prompt 的「处理记录输出要求」，应识别本技能属于情形一（提供 `tasks complete` 结构化收尾）——**只调 complete，不再输出 JSON 块**；不要因"读过情形二"而输出 JSON 块替代 complete。
 
@@ -190,7 +204,7 @@ grape a2a handoff --json '{
 grape tasks complete --json '{
   "result_text": "结论：Issue #'$ISSUE_NUMBER' <按分支写结论>。",
   "next_step": "a2a_need_clarify",
-  "actions": ["<动作 1>", "<动作 2>", "…"],
+  "actions": ["<动作 1>", "<动作 2>", "Agent feedback 审视：{无建议 / 已提交 #xxx}"],
   "conclusion": "<处理结论/分析结果（简要）>",
   "artifacts": ["<产出：评论 id / A2A seq / Issue #N>", "…"],
   "issue_summary": "<Issue 最新聚合结论，紧凑文本，用 | 分隔>"
@@ -199,20 +213,6 @@ grape tasks complete --json '{
 > ✅ **结构化字段必填**：`actions[]`/`conclusion`/`artifacts[]`/`issue_summary` 服务端据此组装结构化 `_sd` 写入 archive（详情页结构化框、events.result）——**只传 result_text 会丢结构化归档**。`result_text` 可选（未结构化时服务端用兜底处理），但仍建议给一句结论。
 > `result_text` 按「结论 / 动作 / 产出（含可追溯 id）/ 摘要」组织，动作逐条 `•`，产出带 Issue #N / comment id / A2A `seq` 等标识。
 > 若返回 `already:true`（任务已终态），属正常，忽略即可。**然后结束任务**，不要继续思考或等待输入。
-
-## Agent feedback 审视（必做环节；提交可选）
-> 环节必做：处理结束审视一次是否遇 CLI/技能体验问题、有无明确可执行建议；**仅在有明确建议时**调用下方命令上报（无建议不调用）。
-
-```bash
-# ⚠️ 有明确建议时：只需传 category/title/description/feedback_kind；
-#   仓库/任务/技能/event_seq 由服务端从本次会话的 GRAPE_SESSION_TOKEN 自动归属（Agent 无需、也不应传）；
-#   每任务 ≤2 条，429 即停不重试；`grape commands feedback` 未见命令 → 不启用，不 curl 兜底；body 不含 token/密钥/内部路径
-grape feedback submit --category suggestion --feedback_kind skill_quality \
-  --title "grape 命令与文档不符：关于 --xxx" \
-  --description "grape <命令> 实测 --yyy 不存在，与 grape-cli-reference.md 不符；需 --help 反复试错。"
-```
-- **审视触发**（有则上报，无则跳过）：命令/参数报错与文档不符、命令缺失、依赖 --help 反复试错、token/步骤浪费、需求引导/澄清流程指引与实际 CLI 行为偏差。
-- **提交失败静默**：feedback 是附带动作，不阻塞 Step 6 的 tasks complete（上报可在其前后）。
 
 ---
 

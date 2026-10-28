@@ -132,7 +132,7 @@ grape git-repo pulls comments create --owner "$REPO_OWNER" --repo "$REPO_NAME" -
 
 ## 处理流程
 
-> ⚠️ **先读 `references/coding-runbook.md`**：先判断触发场景（新开发 / 代码优化），再按 runbook 对应场景的走查表逐步骤执行（场景 A：Step 0 前置+代码就绪门 → 1 读上下文 → 2 需求分析 → 3 代码线索考察+文档/方案 → 4 编码/测试 → 5 自审查 → 6 建 PR+评论 → 7 A2A QA → 8 收尾 → 9 Agent feedback 审视（必做）；场景 B：Step 0 前置 → 1 读审查反馈 → 2 修改方案 → 3 PR 评论 → 4 收尾 → 5 Agent feedback 审视（必做））。每个步骤的任意命令 runbook 已给出，**照抄执行，不要 `grape --help` / `grape commands` 逐条探索**。
+> ⚠️ **先读 `references/coding-runbook.md`**：先判断触发场景（新开发 / 代码优化），再按 runbook 对应场景的走查表逐步骤执行（场景 A：Step 0 前置+代码就绪门 → 1 读上下文 → 2 需求分析 → 3 代码线索考察+文档/方案 → 4 编码/测试 → 5 自审查 → 6 建 PR+评论 → 7 A2A QA → 8 收尾（先 Agent feedback 审视，再 tasks complete）；场景 B：Step 0 前置 → 1 读审查反馈 → 2 修改方案 → 3 PR 评论 → 4 收尾（先 Agent feedback 审视，再 tasks complete））。每个步骤的任意命令 runbook 已给出，**照抄执行，不要 `grape --help` / `grape commands` 逐条探索**。
 >
 > ⚠️ **本技能收尾一律用 `grape tasks complete`（情形一）**：无论哪个分支，最后一步必须按 runbook 调用 `grape tasks complete` 自报完成，**评论发完 ≠ 任务完成**；调完即结束，不要再输出额外的处理记录 JSON 块。
 

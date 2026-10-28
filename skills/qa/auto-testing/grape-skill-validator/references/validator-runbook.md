@@ -134,25 +134,8 @@ grape issues pending-review --issue_id "$ISSUE_ID" \
 
 > ⚠️ **A2A 交办的是 agent（coding/sre），不是技能名**；A2A 前若场景未绑定跳过核验，绑定则先 `SCENE_NODES` 确认对应 agent 节点存在，未命中 → 评论说明 + 收尾。
 
-### Step 6 · 任务完成流程（必做，任何分支都必须执行到最后）
-> ⚠️ **强约束：收尾 = `grape tasks complete`（情形一）**，最后一个动作；评论发完 ≠ 任务完成。结构化字段**必须真实填充**。
-
-按分支选定 `next_step`：不通过已 A2A coding→`a2a_coding`；通过+merged 已 A2A sre / 用户确认合入后已完成 merge+A2A sre→`a2a_sre`；通过未合入已置 pending-review→`reply_comment`。
-
-```bash
-grape tasks complete --json '{
-  "result_text": "结论：skill {skill_path} <合规检查全部通过 / 发现 N 项不合规>。",
-  "next_step": "reply_comment",
-  "actions": ["读取 skill 文件", "按质量检查清单逐项验证", "交叉验证命令/schema/不存在能力", "发布审查评论", "置 pending-review 审核点 / A2A 交办 coding/sre（按结果）"],
-  "conclusion": "检查 {skill_path}：<全部合规 / 不合规 N 项>；<已置 pending-review 待用户确认 / 已 A2A coding 修复 / 已 A2A sre 发布>",
-  "artifacts": ["检查报告", "审查评论（comment id=XXXXXX）", "pending-review 状态变更 / A2A event seq=XXXX（如交办）"],
-  "issue_summary": "QA 检查 <通过/未通过> | {skill_path} | <待用户确认合入 / 已交办 coding / sre>"
-}'
-```
-> ✅ **结构化字段必填**（actions/conclusion/artifacts/issue_summary），只传 result_text 丢归档。`already:true` 忽略。**然后结束任务**。
-
-## Agent feedback 审视（必做环节；提交可选）
-> 环节必做：处理结束审视一次是否遇 CLI/技能体验问题、有无明确可执行建议；**仅在有明确建议时**调用下方命令上报（无建议不调用）。
+### Step 5b · Agent feedback 审视（必做，紧邻收尾前；提交可选）
+> 环节必做：**tasks complete 之前**审视一次是否遇 CLI/技能体验问题、有无明确可执行建议；**仅在有明确建议时**调用下方命令上报（无建议不调用）。审视结论写入 Step 6 `actions`，便于归档可见。
 
 ```bash
 # ⚠️ 有明确建议时：只需传 category/title/description/feedback_kind；
@@ -163,7 +146,24 @@ grape feedback submit --category suggestion --feedback_kind skill_quality \
   --description "grape <命令> 实测 --yyy 不存在，与 grape-cli-reference.md 不符；期望支持 ...。"
 ```
 - **审视触发**（有则上报，无则跳过）：命令/参数报错与文档不符、命令缺失、依赖 --help 反复试错、token/步骤浪费。
-- **提交失败静默**：feedback 是附带动作，不阻塞 tasks complete（上报可在其前后）。
+- **提交失败静默**：feedback 是附带动作，失败不影响后续收尾（已在 tasks complete 前，直接继续 Step 6）。
+
+### Step 6 · 任务完成流程（必做，任何分支都必须执行到最后）
+> ⚠️ **强约束：收尾 = `grape tasks complete`（情形一）**，最后一个动作；评论发完 ≠ 任务完成。结构化字段**必须真实填充**。
+
+按分支选定 `next_step`：不通过已 A2A coding→`a2a_coding`；通过+merged 已 A2A sre / 用户确认合入后已完成 merge+A2A sre→`a2a_sre`；通过未合入已置 pending-review→`reply_comment`。
+
+```bash
+grape tasks complete --json '{
+  "result_text": "结论：skill {skill_path} <合规检查全部通过 / 发现 N 项不合规>。",
+  "next_step": "reply_comment",
+  "actions": ["读取 skill 文件", "按质量检查清单逐项验证", "交叉验证命令/schema/不存在能力", "发布审查评论", "置 pending-review 审核点 / A2A 交办 coding/sre（按结果）", "Agent feedback 审视：{无建议 / 已提交 #xxx}"],
+  "conclusion": "检查 {skill_path}：<全部合规 / 不合规 N 项>；<已置 pending-review 待用户确认 / 已 A2A coding 修复 / 已 A2A sre 发布>",
+  "artifacts": ["检查报告", "审查评论（comment id=XXXXXX）", "pending-review 状态变更 / A2A event seq=XXXX（如交办）"],
+  "issue_summary": "QA 检查 <通过/未通过> | {skill_path} | <待用户确认合入 / 已交办 coding / sre>"
+}'
+```
+> ✅ **结构化字段必填**（actions/conclusion/artifacts/issue_summary），只传 result_text 丢归档。`already:true` 忽略。**然后结束任务**。
 
 ---
 

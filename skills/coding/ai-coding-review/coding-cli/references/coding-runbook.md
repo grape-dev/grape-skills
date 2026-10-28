@@ -217,14 +217,24 @@ grape a2a handoff --json '{
 - **场景无 `qa` 节点（BLOCK）** → **不发起 QA A2A**：评论措辞温和面向用户，说明"开发已完成，但由于当前开发流水线未配置 **qa Agent**，本次未发起 QA 审查 A2A；待你确认/配置该环节后，再进行下一步动作"；`next_step` 用 `done`。**禁止用"平台返回 skipped / not_in_scene / 请人工确认节点可用性"这类疑似 bug 的硬措辞，也不要暴露 scene id / 场景内部节点信息给用户。**
 - A2A 失败重试 ≤3 次；仍失败 → 评论说明，`next_step` 标注需人工介入。
 
-### Step 8 · 任务完成流程（必做，任何分支都必须执行到最后）
+### Step 8 · 任务完成流程（必做，任何分支都必须执行到最后；先 Agent feedback 审视，再 tasks complete）
 > ⚠️ **强约束：本技能收尾 = 调 `grape tasks complete`（情形一）**，是**最后一个动作**；评论发完 ≠ 任务完成。结构化字段**必须真实填充**。
+> ⚠️ **Agent feedback 审视**（环节必做、提交可选，**在 tasks complete 之前**执行）：审视一次是否遇 CLI/技能体验问题、有无明确可执行建议；仅在有明确建议时调用下方命令上报（无建议不调用）。审视动作会写入 actions。
+> ```bash
+> # ⚠️ 有明确建议时：只需传 category/title/description/feedback_kind；
+> #   仓库/任务/技能/event_seq 由服务端从本次会话的 GRAPE_SESSION_TOKEN 自动归属（Agent 无需、也不应传）；
+> #   每任务 ≤2 条，429 即停不重试；`grape commands feedback` 未见命令 → 不启用，不 curl 兜底；body 不含 token/密钥/内部路径
+> grape feedback submit --category suggestion --feedback_kind cli_ux \
+>   --title "grape 命令与文档不符：关于 --xxx" \
+>   --description "grape <命令> 实测 --yyy 不存在，与 grape-cli-reference.md 不符；需 --help 反复试错。"
+> ```
+> 触发（有则上报，无则跳过）：命令/参数报错与文档不符、命令缺失、契约字段不被识别、依赖 --help 反复试错、token/步骤浪费。
 
 ```bash
 grape tasks complete --json '{
   "result_text": "结论：Issue #'"$ISSUE_NUMBER"' 开发实现完成，PR #'"${PR_NUMBER:-}"' 已创建并通知 QA。",
   "next_step": "a2a_qa",
-  "actions": ["提交代码并推送分支 feat/issue-'"$ISSUE_NUMBER"'", "创建 PR #'"${PR_NUMBER:-}"'", "在 Issue #'"$ISSUE_NUMBER"' 发评论告知", "A2A 通知 QA 审查"],
+  "actions": ["提交代码并推送分支 feat/issue-'"$ISSUE_NUMBER"'", "创建 PR #'"${PR_NUMBER:-}"'", "在 Issue #'"$ISSUE_NUMBER"' 发评论告知", "A2A 通知 QA 审查", "Agent feedback 审视：{无建议 / 已提交 #xxx}"],
   "conclusion": "已实现需求，测试通过，PR #'"${PR_NUMBER:-}"' 待 QA 审查",
   "artifacts": ["PR #'"${PR_NUMBER:-}"'", "分支 feat/issue-'"$ISSUE_NUMBER"'"],
   "issue_summary": "实现完成 | 改动摘要 | PR #'"${PR_NUMBER:-}"' 待审查"
@@ -232,20 +242,6 @@ grape tasks complete --json '{
 ```
 - 若 PR 创建失败或某动作未完成，`actions`/`conclusion` 如实说明（如 `"PR 创建失败：grape git-repo pulls create 返回 xxx"`），不伪造。
 - 若返回 `already:true`（任务已终态），属正常，忽略即可。**然后结束任务**，不要继续思考或等待输入。
-
-### Step 9 · Agent feedback 审视（必做环节；是否提交可选）
-> ⚠️ **环节必做，提交可选**——Agent 处理结束时**审视一次**本轮是否遇 CLI/技能体验问题、有无明确改进建议；**有明确可执行建议**才调用下方命令上报，**无建议则不调用**（不强制制造反馈）。审视环节本身不因"无建议"跳过。
-
-```bash
-# ⚠️ 有明确建议时：只需传 category/title/description/feedback_kind；
-#   仓库/任务/技能/event_seq 由服务端从本次会话的 GRAPE_SESSION_TOKEN 自动归属（Agent 无需、也不应传）；
-#   每任务 ≤2 条，429 即停不重试；`grape commands feedback` 未见命令 → 不启用，不 curl 兜底；body 不含 token/密钥/内部路径
-grape feedback submit --category suggestion --feedback_kind cli_ux \
-  --title "grape 命令与文档不符：关于 --xxx" \
-  --description "grape <命令> 实测 --yyy 不存在，与 grape-cli-reference.md 不符；需 --help 反复试错。"
-```
-- **审视触发**（有则上报，无则跳过）：命令/参数报错与文档不符、命令缺失、契约字段不被识别、依赖 --help 反复试错、token/步骤浪费。
-- **提交失败静默**：feedback 是附带动作，不阻塞 Step 8 的 tasks complete（上报可在其前后）。
 
 ---
 
@@ -313,32 +309,29 @@ fi
 - **场景无 `qa` 节点** → 不发起 qa A2A，评论温和说明"当前开发流水线未配置 QA Agent，本次未发起重新审查"，`next_step` 用 `done`。
 - 用真实 `scenes detail` 结果校验，禁止硬编码伪造节点。
 
-### Step 4 · 任务完成流程（必做，与场景 A Step 8 同结构）
+### Step 4 · 任务完成流程（必做，与场景 A Step 8 同结构；先 Agent feedback 审视，再 tasks complete）
+> ⚠️ **Agent feedback 审视**（环节必做、提交可选，**在 tasks complete 之前**执行）：审视一次是否遇 CLI/技能体验问题、有无明确可执行建议；仅在有明确建议时调用下方命令上报（无建议不调用）。审视动作会写入 actions。
+> ```bash
+> # ⚠️ 有明确建议时：只需传 category/title/description/feedback_kind；
+> #   仓库/任务/技能/event_seq 由服务端从本次会话的 GRAPE_SESSION_TOKEN 自动归属（Agent 无需、也不应传）；
+> #   每任务 ≤2 条，429 即停不重试；`grape commands feedback` 未见命令 → 不启用，不 curl 兜底；body 不含 token/密钥/内部路径
+> grape feedback submit --category suggestion --feedback_kind cli_ux \
+>   --title "grape 命令与文档不符：关于 --xxx" \
+>   --description "grape <命令> 实测 --yyy 不存在，与 grape-cli-reference.md 不符；需 --help 反复试错。"
+> ```
+> 触发（有则上报，无则跳过）：命令/参数报错与文档不符、命令缺失、契约字段不被识别、依赖 --help 反复试错、token/步骤浪费。
+
 ```bash
 grape tasks complete --json '{
   "result_text": "结论：PR #'"$PR_NUMBER"' 已按审查意见完成修改。",
   "next_step": "a2a_qa",
-  "actions": ["修改代码修复审查意见", "grape git push 分支", "在 PR #'"$PR_NUMBER"' 评论告知重新审查", "A2A 通知 QA 重新审查"],
+  "actions": ["修改代码修复审查意见", "grape git push 分支", "在 PR #'"$PR_NUMBER"' 评论告知重新审查", "A2A 通知 QA 重新审查", "Agent feedback 审视：{无建议 / 已提交 #xxx}"],
   "conclusion": "已按审查意见完成哪些修复，已 A2A 通知 QA 重新审查",
   "artifacts": ["PR #'"$PR_NUMBER"' 评论", "A2A seq=XXXX → qa"],
   "issue_summary": "已按审查意见修复 | 修改摘要 | 已 A2A 交 QA 重新审查"
 }'
 ```
 - 除 `grape tasks complete` 之外不再发出其他任务收尾信令，避免重复完成。
-
-### Step 5 · Agent feedback 审视（必做环节；是否提交可选）
-> ⚠️ **环节必做，提交可选**——Agent 处理结束时**审视一次**本轮是否遇 CLI/技能体验问题、有无明确改进建议；**有明确可执行建议**才调用下方命令上报，**无建议则不调用**（不强制制造反馈）。审视环节本身不因"无建议"跳过。
-
-```bash
-# ⚠️ 有明确建议时：只需传 category/title/description/feedback_kind；
-#   仓库/任务/技能/event_seq 由服务端从本次会话的 GRAPE_SESSION_TOKEN 自动归属（Agent 无需、也不应传）；
-#   每任务 ≤2 条，429 即停不重试；`grape commands feedback` 未见命令 → 不启用，不 curl 兜底；body 不含 token/密钥/内部路径
-grape feedback submit --category suggestion --feedback_kind cli_ux \
-  --title "grape 命令与文档不符：关于 --xxx" \
-  --description "grape <命令> 实测 --yyy 不存在，与 grape-cli-reference.md 不符；需 --help 反复试错。"
-```
-- **审视触发**（有则上报，无则跳过）：命令/参数报错与文档不符、命令缺失、契约字段不被识别、依赖 --help 反复试错、token/步骤浪费。
-- **提交失败静默**：feedback 是附带动作，不阻塞 Step 4 的 tasks complete（上报可在其前后）。
 
 ---
 

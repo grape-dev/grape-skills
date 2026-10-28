@@ -142,6 +142,20 @@ grape git-repo commits --owner "$REPO_OWNER" --repo "$REPO_NAME" --per_page 20 -
 
 **② 发评论**：按 `references/comment-guide.md` 格式，body 以 `[issue agent]` 开头，基于知识基线与分析结论。
 
+### Step 6b · Agent feedback 审视（必做，紧邻收尾前；提交可选）
+> 环节必做：**tasks complete 之前**审视一次是否遇 CLI/技能体验问题、有无明确可执行建议；**仅在有明确建议时**调用下方命令上报（无建议不调用）。审视结论写入 Step 7 `actions`，便于归档可见。
+
+```bash
+# ⚠️ 有明确建议时：只需传 category/title/description/feedback_kind；
+#   仓库/任务/技能/event_seq 由服务端从本次会话的 GRAPE_SESSION_TOKEN 自动归属（Agent 无需、也不应传）；
+#   每任务 ≤2 条，429 即停不重试；`grape commands feedback` 未见命令 → 不启用，不 curl 兜底；body 不含 token/密钥/内部路径
+grape feedback submit --category suggestion --feedback_kind skill_quality \
+  --title "grape 命令与文档不符：关于 --xxx" \
+  --description "grape <命令> 实测 --yyy 不存在，与 grape-cli-reference.md 不符；需 --help 反复试错。"
+```
+- **审视触发**（有则上报，无则跳过）：命令/参数报错与文档不符、命令缺失、依赖 --help 反复试错、token/步骤浪费、Spec/标签流程指引与实际 CLI 行为偏差。
+- **提交失败静默**：feedback 是附带动作，失败不影响后续收尾（已在 tasks complete 前，直接继续 Step 7）。
+
 ### Step 7 · 任务完成流程（必做，任何分支都必须执行到最后）
 > ⚠️ **强约束：本技能收尾 = 调 `grape tasks complete`（情形一）**。任何分支最后一步都必须调用，**评论发完 ≠ 任务完成**；只调 complete，不再输出 JSON 块。
 
@@ -157,27 +171,13 @@ grape git-repo commits --owner "$REPO_OWNER" --repo "$REPO_NAME" --per_page 20 -
 grape tasks complete --json '{
   "result_text": "结论：Issue #'$ISSUE_NUMBER' 已按评级完成处理。",
   "next_step": "a2a_coding",
-  "actions": ["深度可开发性分析", "打标签", "分配负责人", "回复评论", "A2A 交办 coding"],
+  "actions": ["深度可开发性分析", "打标签", "分配负责人", "回复评论", "A2A 交办 coding", "Agent feedback 审视：{无建议 / 已提交 #xxx}"],
   "conclusion": "Issue #'$ISSUE_NUMBER' 评级 {评级}，已完成 {动作}，{后续动作}",
   "artifacts": ["Issue #'$ISSUE_NUMBER' 评论", "标签 {labels}", "负责人 {assignee}", "A2A event seq=XXXX"],
   "issue_summary": "已分诊 | 评级 {评级} | 已分配 {assignee} | 后续 {动作}"
 }'
 ```
 > `next_step` 取 `a2a_issue` / `reply_comment` / `a2a_need_clarify` / `done`。`already:true` 忽略。**然后结束任务**
-
-## Agent feedback 审视（必做环节；提交可选）
-> 环节必做：处理结束审视一次是否遇 CLI/技能体验问题、有无明确可执行建议；**仅在有明确建议时**调用下方命令上报（无建议不调用）。
-
-```bash
-# ⚠️ 有明确建议时：只需传 category/title/description/feedback_kind；
-#   仓库/任务/技能/event_seq 由服务端从本次会话的 GRAPE_SESSION_TOKEN 自动归属（Agent 无需、也不应传）；
-#   每任务 ≤2 条，429 即停不重试；`grape commands feedback` 未见命令 → 不启用，不 curl 兜底；body 不含 token/密钥/内部路径
-grape feedback submit --category suggestion --feedback_kind skill_quality \
-  --title "grape 命令与文档不符：关于 --xxx" \
-  --description "grape <命令> 实测 --yyy 不存在，与 grape-cli-reference.md 不符；需 --help 反复试错。"
-```
-- **审视触发**（有则上报，无则跳过）：命令/参数报错与文档不符、命令缺失、依赖 --help 反复试错、token/步骤浪费、Spec/标签流程指引与实际 CLI 行为偏差。
-- **提交失败静默**：feedback 是附带动作，不阻塞 Step 7 的 tasks complete（上报可在其前后）。
 
 ---
 

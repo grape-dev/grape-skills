@@ -162,23 +162,8 @@ grape issues pending-review --issue_id "$ISSUE_ID" \
 - ⚠️ 用户 `confirm-done`/`cancel` 是最高权威，Agent 判定不覆盖；`review-pass`/`review-reject` 仅在 `pending_review` 态有效（幂等，`changed:false` 则已终态/已退出，忽略）。
 - 需用户补充信息（非拍板）→ 用 `awaiting-input`（见 vod-runbook 澄清流程），不混用。
 
-### Step 7 · 任务完成流程（必做，任何分支都必须执行到最后）
-> ⚠️ **强约束：本技能收尾 = 调 `grape tasks complete`（情形一）**。任何分支最后一步都必须调用，**评论发完 ≠ 任务完成**；只调 complete，不再输出 JSON 块。
-
-```bash
-grape tasks complete --json '{
-  "result_text": "结论：PR #'"$PR_NUMBER"' 审查完成（配置检查通过 / 发现 X 项问题）。",
-  "next_step": "done",
-  "actions": ["代码审查 + 工作流审查", "发布行内评论 + 汇总评论", "A2A 交办 coding Agent 修复"],
-  "conclusion": "PR #'"$PR_NUMBER"' 审查结论：{通过 / 需修改}；发现问题 {n} 项；A2A 交办 coding",
-  "artifacts": ["PR #'"$PR_NUMBER"' 审查评论（comment id=XXXXXX）", "A2A event seq=XXXX"],
-  "issue_summary": "PR #'"$PR_NUMBER"' 审查完成 | 结论 {通过/需修改} | 发现 {n} 项 | A2A {已/未}交办"
-}'
-```
-> `next_step` 取 `a2a_issue` / `reply_comment` / `a2a_need_clarify` / `done`。`already:true` 忽略。**然后结束任务**
-
-## Agent feedback 审视（必做环节；提交可选）
-> 环节必做：处理结束审视一次是否遇 CLI/技能体验问题、有无明确可执行建议；**仅在有明确建议时**调用下方命令上报（无建议不调用）。
+### Step 6c · Agent feedback 审视（必做，紧邻收尾前；提交可选）
+> 环节必做：**tasks complete 之前**审视一次是否遇 CLI/技能体验问题、有无明确可执行建议；**仅在有明确建议时**调用下方命令上报（无建议不调用）。审视结论写入 Step 7 `actions`，便于归档可见。
 
 ```bash
 # ⚠️ 有明确建议时：只需传 category/title/description/feedback_kind；
@@ -189,7 +174,22 @@ grape feedback submit --category suggestion --feedback_kind skill_quality \
   --description "grape <命令> 实测 --yyy 不存在，与 grape-cli-reference.md 不符；需 --help 反复试错。"
 ```
 - **审视触发**（有则上报，无则跳过）：命令/参数报错与文档不符、命令缺失、依赖 --help 反复试错、token/步骤浪费、审查/工作流流程指引与实际 CLI 行为偏差。
-- **提交失败静默**：feedback 是附带动作，不阻塞 Step 7 的 tasks complete（上报可在其前后）。
+- **提交失败静默**：feedback 是附带动作，失败不影响后续收尾（已在 tasks complete 前，直接继续 Step 7）。
+
+### Step 7 · 任务完成流程（必做，任何分支都必须执行到最后）
+> ⚠️ **强约束：本技能收尾 = 调 `grape tasks complete`（情形一）**。任何分支最后一步都必须调用，**评论发完 ≠ 任务完成**；只调 complete，不再输出 JSON 块。
+
+```bash
+grape tasks complete --json '{
+  "result_text": "结论：PR #'"$PR_NUMBER"' 审查完成（配置检查通过 / 发现 X 项问题）。",
+  "next_step": "done",
+  "actions": ["代码审查 + 工作流审查", "发布行内评论 + 汇总评论", "A2A 交办 coding Agent 修复", "Agent feedback 审视：{无建议 / 已提交 #xxx}"],
+  "conclusion": "PR #'"$PR_NUMBER"' 审查结论：{通过 / 需修改}；发现问题 {n} 项；A2A 交办 coding",
+  "artifacts": ["PR #'"$PR_NUMBER"' 审查评论（comment id=XXXXXX）", "A2A event seq=XXXX"],
+  "issue_summary": "PR #'"$PR_NUMBER"' 审查完成 | 结论 {通过/需修改} | 发现 {n} 项 | A2A {已/未}交办"
+}'
+```
+> `next_step` 取 `a2a_issue` / `reply_comment` / `a2a_need_clarify` / `done`。`already:true` 忽略。**然后结束任务**
 
 ---
 
