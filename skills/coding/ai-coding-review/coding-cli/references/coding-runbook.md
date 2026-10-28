@@ -237,8 +237,9 @@ grape tasks complete --json '{
 > ⚠️ **环节必做，提交可选**——Agent 处理结束时**审视一次**本轮是否遇 CLI/技能体验问题、有无明确改进建议；**有明确可执行建议**才调用下方命令上报，**无建议则不调用**（不强制制造反馈）。审视环节本身不因"无建议"跳过。
 
 ```bash
-# ⚠️ 有明确建议时：tk_ 自动反查上下文，body 只含 category/title/description/feedback_kind，不含 token/密钥/内部路径
-#    每任务 ≤2 条，429 即停不重试；`grape commands feedback` 未见命令 → 不启用，不 curl 兜底
+# ⚠️ 有明确建议时：只需传 category/title/description/feedback_kind；
+#   仓库/任务/技能/event_seq 由服务端从本次会话的 GRAPE_SESSION_TOKEN 自动归属（Agent 无需、也不应传）；
+#   每任务 ≤2 条，429 即停不重试；`grape commands feedback` 未见命令 → 不启用，不 curl 兜底；body 不含 token/密钥/内部路径
 grape feedback submit --category suggestion --feedback_kind cli_ux \
   --title "grape 命令与文档不符：关于 --xxx" \
   --description "grape <命令> 实测 --yyy 不存在，与 grape-cli-reference.md 不符；需 --help 反复试错。"
@@ -329,8 +330,9 @@ grape tasks complete --json '{
 > ⚠️ **环节必做，提交可选**——Agent 处理结束时**审视一次**本轮是否遇 CLI/技能体验问题、有无明确改进建议；**有明确可执行建议**才调用下方命令上报，**无建议则不调用**（不强制制造反馈）。审视环节本身不因"无建议"跳过。
 
 ```bash
-# ⚠️ 有明确建议时：tk_ 自动反查上下文，body 只含 category/title/description/feedback_kind，不含 token/密钥/内部路径
-#    每任务 ≤2 条，429 即停不重试；`grape commands feedback` 未见命令 → 不启用，不 curl 兜底
+# ⚠️ 有明确建议时：只需传 category/title/description/feedback_kind；
+#   仓库/任务/技能/event_seq 由服务端从本次会话的 GRAPE_SESSION_TOKEN 自动归属（Agent 无需、也不应传）；
+#   每任务 ≤2 条，429 即停不重试；`grape commands feedback` 未见命令 → 不启用，不 curl 兜底；body 不含 token/密钥/内部路径
 grape feedback submit --category suggestion --feedback_kind cli_ux \
   --title "grape 命令与文档不符：关于 --xxx" \
   --description "grape <命令> 实测 --yyy 不存在，与 grape-cli-reference.md 不符；需 --help 反复试错。"

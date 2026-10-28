@@ -148,6 +148,7 @@ PR body / commit message 里的 `fixes #N`、`tests pass`、`small fix` 都是 c
 | 所有评论统一在最后发送 | ✅ **必须做，不得在中间步骤发评论** |
 | 发送任何评论前执行「输出自检」，自检通过才发送 | ✅ **必须做** |
 | 结束时 `grape tasks complete` 自报完成 | ✅ **必须做** |
+| Agent feedback 审视（必做）：处理结束审视是否遇 CLI/技能体验问题、有无明确建议；**仅在有明确可执行建议时** `grape feedback submit` 上报（无建议不调用）——每任务 ≤2 条、429 即停、失败静默不影响主流程（命令样例见 runbook「Agent feedback 审视」） | ✅ **必须做（提交可选）** |
 | 只通过 `grape` CLI 获取仓库信息（session_history 例外） | ✅ **必须做** |
 | 空报告/占位内容提交评论（自检失败未重试、或重试后仍不完整却静默发送） | ❌ **禁止** |
 | 直接合并 PR / 修改 PR 代码 / 删除 PR | ❌ **禁止** |
