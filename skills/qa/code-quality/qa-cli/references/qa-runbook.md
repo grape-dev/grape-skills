@@ -119,6 +119,13 @@ grape git-repo pulls comments create --owner "$REPO_OWNER" --repo "$REPO_NAME" -
   --json '{"body":"[$AGENT_NAME] 审查报告\n\n## 配置检查\n- ✅ Title：通过\n...\n## 代码审查\n✅ 通过\n\n## 工作流审查\n⚠️ 2 项发现（见下）\n\n## 安全扫描\n✅ 安全\n\n## 合并检查\n⚠️ 测试未确认"}'
 ```
 - body 以 `[$AGENT_NAME]` 开头；按「输出规范」逐节组织；全部通过则评论「审查通过，所有检查项均正常」。
+- ⚠️ **405 降级（必须执行，不得丢弃审查结论）**：`pulls comments create` 返回 405 Method Not Allowed 时，属 **GitCode v5 API 端点方法级拒绝（open/merged PR 均可触发，与 PR 是否合并无关）**，不要归因为"PR 已合并"而放弃发评论——立即降级：
+  ```bash
+  grape git-repo issues comments create --owner "$REPO_OWNER" --repo "$REPO_NAME" --number "$ISSUE_NUMBER" \
+    --json '{"body":"[$AGENT_NAME] PR #'"$PR_NUMBER"' 审查报告（PR 评论端点 405，降级发至关联 Issue）\n\n{审查报告正文}"}'
+  ```
+  - body 注明 PR 编号与降级原因；评论前缀 `[$AGENT_NAME]` 规则不变。
+  - PR 无关联 Issue（`$ISSUE_NUMBER` 无法确定）→ 审查结论完整写入 Step 7 `tasks complete` 的 `result_text`/`conclusion`（不丢结论），并在 `actions` 标注「PR 评论 405 降级」。
 - **发评论前必做「输出自检」**（模板/契约/占位符核对，见 SKILL「输出自检」），自检不通过禁止发送（重试一次，仍失败输出显式错误说明）。
 
 ### Step 6b · 审核点（pending_review）：审查通过分支**必做**（除非已合入/无需拍板）
@@ -204,6 +211,7 @@ grape tasks complete --json '{
 | `contents` 路径不存在 / 无基线 | 用 `tree --depth single` / `contents --path ""` 定位 |
 | `pulls merge` 成功 | **必须跟随 A2A 交办 sre agent**（`a2a handoff agent=sre`），否则 SRE Agent 收不到后续部署/发布任务 |
 | `pulls merge` 失败（409 冲突） | 评论说明不可合入原因，不强行合并；**不 A2A sre** |
+| `pulls comments create` 405 | **GitCode v5 API 端点方法级拒绝（open/merged PR 均可触发，非 PR 状态问题）** → 降级 `issues comments create` 发关联 Issue 评论（body 注明 PR 编号 + 降级原因）；无关联 Issue → 结论写入 tasks complete result_text（见 Step 6 降级块） |
 
 ## 明确禁止
 

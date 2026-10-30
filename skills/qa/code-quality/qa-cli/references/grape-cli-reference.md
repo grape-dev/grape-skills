@@ -41,6 +41,10 @@ grape git-repo pulls comments create --owner {owner} --repo {repo} --number {num
   --json '{"body":"[$AGENT_NAME] 🔴 Critical(src/config.py:42)：..."}'
 
 # 发布汇总评论（仅 body，无定位字段）
+# ⚠️ 405 风险：pulls comments create 可能返回 405 Method Not Allowed——GitCode v5 API 端点方法级拒绝
+#   （open/merged PR 均可触发，与 PR 是否合并无关，不要归因为「PR 已合并」）→ 降级
+#   issues comments create 发关联 Issue 评论（body 注明 PR 编号 + 降级原因）；
+#   无关联 Issue → 结论写入 tasks complete result_text（见 qa-runbook Step 6 降级块）
 grape git-repo pulls comments create --owner {owner} --repo {repo} --number {number} \
   --json '{"body":"[$AGENT_NAME] 审查报告 ..."}'
 
@@ -124,6 +128,7 @@ grape git log --oneline -20 --all    # 合并历史核对（工作流审查证�
 | `No such command 'X'. Did you mean: A, B?` | 命令名写错 | 按建议改；或 `grape commands <关键词>` 查 |
 | `unknown request field(s): ... allowed for ...` | `--json` 字段不在请求体允许集 | 看 `grape <group> <verb> --help` 的 Body fields |
 | `(path not found; try --path '' to list root)` | `contents` 路径不存在 | 先 `grape git-repo tree` / `--path ""` 看根列表定位 |
+| `pulls comments create` 405 | GitCode v5 API 端点方法级拒绝（open/merged PR 均可触发，非 PR 状态问题，不要归因为「PR 已合并」） | 降级 `issues comments create` 发关联 Issue 评论（body 注明 PR 编号 + 降级原因）；无关联 Issue → 结论写入 tasks complete result_text |
 | 403（无权限） | 写操作无权限 | 停止并回复「该操作需要管理员/维护者权限，请在 仓库设置中手动配置后重试」 |
 
 ## 退出码
