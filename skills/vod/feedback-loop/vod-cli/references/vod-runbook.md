@@ -130,9 +130,15 @@ grape git-repo issues comments create --owner "$REPO_OWNER" --repo "$REPO_NAME" 
 ```bash
 echo "scene_id=${GRAPE_SCENE_ID:+set} GRAPE_SCENE_ID=<$GRAPE_SCENE_ID>"
 # 场景 ID 未注入（空串）→ 跳到第 2 步（标注"场景未绑定，沿用默认交办 issue"）
-# 注：`grape scenes detail` 仅接受 `--scene_id`（不支持 `--repo`）；repo 上下文由会话/任务注入
-SCENE_NODES="$(grape scenes detail --scene_id "$GRAPE_SCENE_ID" --json-out 2>/dev/null)"
+# 注：仓库绑定/跨流水线场景需 `--repo` 定位归属仓库；404 时先加 `--repo` 重试
+SCENE_NODES="$(grape scenes detail --scene_id "$GRAPE_SCENE_ID" --repo "$REPO_FULL_NAME" --json-out 2>/dev/null)"
 echo "$SCENE_NODES"
+# ⚠️ 空/404 判定：scene_id 非空但 nodes 为空 → 场景不可解析（--repo 重试后仍 404），视同未绑定
+if [ -n "$GRAPE_SCENE_ID" ] && [ -z "$SCENE_NODES" ]; then
+  SCENE_UNRESOLVED=1
+else
+  SCENE_UNRESOLVED=0
+fi
 # 输出本场景可用 Agent 集合（nodes[].tag 或 skill 名 → agent 值）
 echo "scene_agents: $(echo "$SCENE_NODES" | jq -r '[.nodes[]?.tag // .nodes[]?.skill] | unique | join(",")' 2>/dev/null)"
 ```
@@ -148,7 +154,9 @@ echo "scene_agents: $(echo "$SCENE_NODES" | jq -r '[.nodes[]?.tag // .nodes[]?.s
 ```bash
 # ⚠️ 校验：默认目标 issue 是否在当前场景节点集合中
 TARGET_AGENT="issue"
-if echo "$SCENE_NODES" | jq -e --arg a "$TARGET_AGENT" '[.nodes[] | ((.tag // "")|ascii_downcase) + " " + ((.skill // "")|ascii_downcase)] | any(startswith($a) or startswith($a + "-"))' >/dev/null 2>&1; then
+if [ "$SCENE_UNRESOLVED" = "1" ]; then
+  echo "OK: scene unresolved (empty/404 after --repo retry) → 非跨流水线走默认 issue；跨流水线移交则信任移交上下文（见下方分支）"
+elif echo "$SCENE_NODES" | jq -e --arg a "$TARGET_AGENT" '[.nodes[] | ((.tag // "")|ascii_downcase) + " " + ((.skill // "")|ascii_downcase)] | any(startswith($a) or startswith($a + "-"))' >/dev/null 2>&1; then
   echo "OK: scene contains $TARGET_AGENT node → 可 A2A"
 else
   echo "BLOCK: scene (id=$GRAPE_SCENE_ID) 不含 $TARGET_AGENT 节点 → 不发起 A2A"
@@ -158,7 +166,8 @@ fi
 - **命中** → 进入第 3 步发起 A2A。
 - **未命中**（如场景只有部分节点、无 issue）→ **不发起 A2A**，评论措辞温和面向用户，说明"当前任务已完成，但由于当前开发流水线未配置 **xx Agent**（如 issue），本次未发起 A2A；待你确认/配置该环节后，再进行下一步动作"；`next_step=a2a_need_clarify`。**禁止用"平台返回 skipped / not_in_scene / 请人工确认节点可用性"这类疑似 bug 的硬措辞，也不要暴露 scene id / 场景内部节点信息给用户。**
 - 场景未绑定（`$GRAPE_SCENE_ID` 空）→ 沿用默认 `issue` 交办，在评论注明"场景未绑定，按默认路由交办"。
-- **跨流水线移交降级分支**：若调用 `scenes detail` 返回空/404（`$SCENE_NODES` 为空），且本次任务的上下文来自**跨流水线移交**（触发事件为 `a2a_event`，或 A2A payload / `cross_scene_handoff` 携带移交上下文，即本会话的 `$GRAPE_SCENE_ID` 指向移交方流水线的场景、对当前 token 不可见）→ **不 BLOCK**：信任移交上下文，输出「场景不可见（跨流水线移交，信任移交上下文）」，直接按第 3 步发起 A2A（目标 agent 取移交上下文指定的下一节点，未指定则默认 `issue`），并在评论注明"任务由跨流水线移交而来，场景核验不可见，已按移交上下文交办"。此降级**仅限**「404 且上下文来自跨流水线移交」两个条件同时满足；非移交场景的空/未命中仍按上述 BLOCK / 未命中分支处理。
+- **场景不可解析降级（非跨流水线）**：`$GRAPE_SCENE_ID` 非空、`--repo` 重试后 `scenes detail` 仍返回空/404 → **视同“场景未绑定”**，沿用默认 `issue` 交办，在评论注明"场景不可解析（--repo 重试仍 404），按默认路由交办"；**禁止对空 `$SCENE_NODES` 做 `any()` 判定**（空值会被误判为 BLOCK/通过）。
+- **跨流水线移交降级分支**：若调用 `scenes detail` 返回空/404（`$SCENE_NODES` 为空），且本次任务的上下文来自**跨流水线移交**（触发事件为 `a2a_event`，或 A2A payload / `cross_scene_handoff` 携带移交上下文，即本会话的 `$GRAPE_SCENE_ID` 指向移交方流水线的场景、对当前 token 不可见）→ **不 BLOCK**：信任移交上下文，输出「场景不可见（跨流水线移交，信任移交上下文）」，直接按第 3 步发起 A2A（目标 agent 取移交上下文指定的下一节点，未指定则默认 `issue`），并在评论注明"任务由跨流水线移交而来，场景核验不可见，已按移交上下文交办"。此降级**仅限**「404 且上下文来自跨流水线移交」两个条件同时满足；非移交场景的空/404 按上述“场景不可解析降级”走默认 issue；有 nodes 但未命中仍按 BLOCK / 未命中分支处理。
 
 **第 3 步：发起 A2A**
 ```bash
