@@ -85,8 +85,8 @@ grape git-repo issues update --owner "$REPO_OWNER" --repo "$REPO_NAME" --number 
 ## 步骤 6 · 评论回复（⚠️ 必须，除非是机器人自己的评论）
 
 ```bash
-# 前缀固定 [Issue Agent]；长 body 先写文件再 --json @file（防转义）：
-printf '%s' '{"body":"[Issue Agent] <评论内容>"}' > /tmp/skill-issue-comment.json
+# 前缀固定 [Issue Agent]；长 body 先写 /tmp/skill-issue-comment-body.md 再转 JSON @file（jq 自动转义；禁 printf 拼接）：
+jq -Rs '{body: .}' < /tmp/skill-issue-comment-body.md > /tmp/skill-issue-comment.json
 grape git-repo issues comments create --owner "$REPO_OWNER" --repo "$REPO_NAME" \
   --number "$ISSUE_NUMBER" --json @/tmp/skill-issue-comment.json --json-out
 ```

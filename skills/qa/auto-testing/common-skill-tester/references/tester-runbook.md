@@ -132,8 +132,26 @@ node common-skill-tester/scripts/fetch_specs.js -o /tmp/specs.json           # �
 
 ```bash
 # ⚠️ 必须发 Issue 评论 + PR 评论（body 首行固定标记；长 body 先写文件再 --json @file 防 shell 转义）：
-# Issue 评论（完整报告）：
-printf '%s' '{"body":"[QA Agent] ✅ 测试通过\n\n## Skill 测试报告：{name} v{version}\n\n## 三套评分明细\n| 套件 | 评分/通过率 | 星级 | 状态 | 证据 |\n|------|------------|------|------|------|\n| Lint | 96 | ⭐⭐⭐⭐⭐ | 1 项 warn | GS-003:a.md L12 |\n| Test | 98% | ⭐⭐⭐⭐⭐ | 无问题 | TC-02 通过 |\n| Audit | 100 | ⭐⭐⭐⭐⭐ | 无问题 | — |\n\n## 综合判定\n✅ 测试通过（无 fail、无 warn、三套均 ≥95）\n\n## 建议项\n- （warn 时列；无则写「无」）"}' > /tmp/tester-issue-comment.json
+# Issue 评论（完整报告）：正文先写 /tmp/tester-issue-body.md（纯 markdown 免转义），再转 JSON @file（jq 自动转义；禁 printf 拼 JSON）：
+cat > /tmp/tester-issue-body.md <<'EOF'
+[QA Agent] ✅ 测试通过
+
+## Skill 测试报告：{name} v{version}
+
+## 三套评分明细
+| 套件 | 评分/通过率 | 星级 | 状态 | 证据 |
+|------|------------|------|------|------|
+| Lint | 96 | ⭐⭐⭐⭐⭐ | 1 项 warn | GS-003:a.md L12 |
+| Test | 98% | ⭐⭐⭐⭐⭐ | 无问题 | TC-02 通过 |
+| Audit | 100 | ⭐⭐⭐⭐⭐ | 无问题 | — |
+
+## 综合判定
+✅ 测试通过（无 fail、无 warn、三套均 ≥95）
+
+## 建议项
+- （warn 时列；无则写「无」）
+EOF
+jq -Rs '{body: .}' < /tmp/tester-issue-body.md > /tmp/tester-issue-comment.json
 grape git-repo issues comments create --owner "${REPO_FULL_NAME%/*}" --repo "${REPO_FULL_NAME#*/}" \
   --number "$ISSUE_NUMBER" --json @/tmp/tester-issue-comment.json --json-out
 # PR 评论（简短结论）：

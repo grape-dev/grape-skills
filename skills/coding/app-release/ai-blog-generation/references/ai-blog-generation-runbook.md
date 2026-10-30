@@ -79,8 +79,8 @@ cp /tmp/blog-gen-*/cover.png "blog/$TOPIC_SLUG/cover.png" 2>/dev/null || true
 cp /tmp/blog-gen-*/images/*.png "blog/$TOPIC_SLUG/images/" 2>/dev/null || true
 # 产物完整性校验（PR 前置——不齐则补/降级标注）：
 ls -la "blog/$TOPIC_SLUG/"
-# meta.json：
-printf '%s' '{"title":"{标题}","description":"{一句话摘要}","tags":["{tag}"],"author":"Grape AI","date":"'"$(date +%Y-%m-%d)"'","featured_image":"cover.png"}' > "blog/$TOPIC_SLUG/meta.json"
+# meta.json（python3 dict 构造，自动转义；禁 printf 拼 JSON——date 用 python 取当日）：
+python3 -c 'import json,datetime; print(json.dumps({"title":"{标题}","description":"{一句话摘要}","tags":["{tag}"],"author":"Grape AI","date":datetime.date.today().isoformat(),"featured_image":"cover.png"}, ensure_ascii=False))' > "blog/$TOPIC_SLUG/meta.json"
 ```
 
 ### A7 · 提交 PR（必做）
@@ -97,13 +97,32 @@ git commit -m "docs(blog): add article '$TOPIC_SLUG'" 2>&1 | tail -2
 git push -u origin "$BRANCH_NAME" 2>&1 | tail -3
 # ⚠️ 先查同分支 open PR（防重复创建）：
 grape git-repo pulls list --owner "$REPO_OWNER" --repo "$REPO_NAME" --state open --json-out 2>&1 | head -20
-# 创建 PR（契约字段：title/head/base/body/related_issue_nums/auto_close_issues——related_issue_nums 传 Issue 号数组如 [12]，非 owner/repo#N；body 直接在 create 传入，@file 防转义）：
-printf '%s' '{"title":"docs(blog): {主题}","head":"'$BRANCH_NAME'","base":"dev","body":"## 概述\n\n发布博客：{主题}","related_issue_nums":["'"$ISSUE_NUMBER"'"],"auto_close_issues":true}' > /tmp/pr-body.json
+# 创建 PR（契约字段：title/head/base/body/related_issue_nums/auto_close_issues——related_issue_nums 传 Issue 号数组如 [12]，非 owner/repo#N；body 直接在 create 传入，@file 防转义；python3 dict 构造多字段 JSON，自动转义，禁 printf 拼接）：
+python3 -c 'import json,os; print(json.dumps({"title":"docs(blog): {主题}","head":os.environ["BRANCH_NAME"],"base":"dev","body":"## 概述\n\n发布博客：{主题}","related_issue_nums":[os.environ["ISSUE_NUMBER"]],"auto_close_issues":True}, ensure_ascii=False))' > /tmp/pr-body.json
 grape git-repo pulls create --owner "$REPO_OWNER" --repo "$REPO_NAME" \
   --json @/tmp/pr-body.json --json-out 2>&1 | head -30
 # 从返回取 PR 编号（$PR_NUMBER 未注入时）——后续 update 与 A8 交办必须用真实编号
-# PR 描述四段（变更说明/产物清单/文件变更/后续步骤）——create 已带 body，此处 update 补写详细描述（幂等双保险）：
-printf '%s' '{"body":"### 变更说明\n新增博客文章：{主题}\n\n### 产物清单\n- HTML 文章：blog/{slug}/index.html\n- 封面+配图：{N} 张（cover.png + images/）\n- 介绍视频：intro.mp4（{有/无}）\n- 元数据：meta.json\n\n### 文件变更\n| 文件 | 说明 |\n|------|------|\n| `blog/{slug}/` | 博客产物目录 |\n| `blog/_tools/` | 博客通用工具（首次创建时）|\n\n### 后续步骤\n创建后 A2A 交办 SRE Agent 发布博客（跳过 QA——内容产物无需代码审查）。"}' > /tmp/pr-body-desc.json
+# PR 描述四段（变更说明/产物清单/文件变更/后续步骤）——create 已带 body，此处 update 补写详细描述（幂等双保险）；正文先写 /tmp/pr-desc-body.md（纯 markdown 免转义），再转 JSON @file（jq 自动转义；禁 printf 拼接）：
+cat > /tmp/pr-desc-body.md <<'EOF'
+### 变更说明
+新增博客文章：{主题}
+
+### 产物清单
+- HTML 文章：blog/{slug}/index.html
+- 封面+配图：{N} 张（cover.png + images/）
+- 介绍视频：intro.mp4（{有/无}）
+- 元数据：meta.json
+
+### 文件变更
+| 文件 | 说明 |
+|------|------|
+| `blog/{slug}/` | 博客产物目录 |
+| `blog/_tools/` | 博客通用工具（首次创建时）|
+
+### 后续步骤
+创建后 A2A 交办 SRE Agent 发布博客（跳过 QA——内容产物无需代码审查）。
+EOF
+jq -Rs '{body: .}' < /tmp/pr-desc-body.md > /tmp/pr-body-desc.json
 grape git-repo pulls update --owner "$REPO_OWNER" --repo "$REPO_NAME" --number {真实 PR 编号} --json @/tmp/pr-body-desc.json --json-out 2>&1 | head -20
 # PR 链接用 Web 页面 /pull/（单数）markdown 格式——不得用 API 路径
 ```

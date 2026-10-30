@@ -54,16 +54,22 @@ grape git-repo pulls list --owner "$REPO_OWNER" --repo "$REPO_NAME" --state all 
 
 ```bash
 # 待澄清建档：git-repo issues create 只建档不触发流水线（已清晰需求才走 A4 的 issues create 进流水线）
-printf '%s' '{"title":"[IaC-VOD][待澄清] <问题简述>","body":"已获取：{已获取信息清单}\n缺失：{缺失信息清单}\n请开发者补充后，iac-vod 将按场景 B 接管。"}' > /tmp/iac-vod-clarify-issue.json
+# ⚠️ 多字段 JSON 用 python3 dict 构造（自动转义；禁 printf 拼接）：
+python3 -c '
+import json
+print(json.dumps({
+  "title": "[IaC-VOD][待澄清] <问题简述>",
+  "body": "已获取：{已获取信息清单}\n缺失：{缺失信息清单}\n请开发者补充后，iac-vod 将按场景 B 接管。"
+}, ensure_ascii=False))' > /tmp/iac-vod-clarify-issue.json
 grape git-repo issues create --owner "$REPO_OWNER" --repo "$REPO_NAME" --json @/tmp/iac-vod-clarify-issue.json --json-out 2>&1 | head -30
 ```
 
 ### A4 · 结构化建 Issue（必做）
 
 ```bash
-# body 按 requirement-elicit-guide §四 IaC 模板（目标/现状/期望/验收/优先级/来源/目标云服务/IaC 工具链/目标区域/资源规模/安全约束）写文件，再 @file
+# body 按 requirement-elicit-guide §四 IaC 模板（目标/现状/期望/验收/优先级/来源/目标云服务/IaC 工具链/目标区域/资源规模/安全约束）写 /tmp/iac-vod-issue-body.md，再用 python3 组合 title+description JSON（自动转义；禁 printf 拼接）
 # ⚠️ 统一入口 grape issues create：同时创建 GitCode Issue 并在平台触发流水线（git-repo issues create 仅用于 A3 待澄清建档；已清晰需求一律走本命令进流水线）
-printf '%s' '{"title":"[IaC-VOD] <聚类标签>: <问题简述>","description":"{模板结构化 body，标注 auto-submitted by iac-vod Agent（Feishu）}"}' > /tmp/iac-vod-issue.json
+python3 -c 'import json; print(json.dumps({"title":"[IaC-VOD] <聚类标签>: <问题简述>","description":open("/tmp/iac-vod-issue-body.md").read()}, ensure_ascii=False))' > /tmp/iac-vod-issue.json
 grape issues create --owner "$REPO_OWNER" --repo "$REPO_NAME" --json @/tmp/iac-vod-issue.json --json-out 2>&1 | head -30
 # 从返回取 issue_number（$ISSUE_NUMBER 未注入时）——后续 A5 交办必须用真实编号
 # 403（任务 token 无建 Issue 权限——契约标注）：不重试、不降级直连——评论说明「平台任务 token 无建 Issue 权限，需平台配置」后按错误排查速查 403 行 STOP
@@ -119,8 +125,8 @@ grape git-repo issues comments create --owner "$REPO_OWNER" --repo "$REPO_NAME" 
 ### B5 · 结构化总结（必做）
 
 ```bash
-# 将 body 收敛为 IaC 模板结构（来源标注「iac-vod 审视结构化」；不修改标签/分配——IaC Issue Agent 职责）
-printf '%s' '{"body":"[iac-vod Agent] 审视结构化：目标云服务 / IaC 工具链 / 目标区域 / 资源规模 / 安全约束——{收敛后需求}"}' > /tmp/iac-vod-body.json
+# 将 body 收敛为 IaC 模板结构写 /tmp/iac-vod-summary.md（来源标注「iac-vod 审视结构化」；不修改标签/分配——IaC Issue Agent 职责），再转 JSON（jq 自动转义；禁 printf 拼接）
+jq -Rs '{body: .}' < /tmp/iac-vod-summary.md > /tmp/iac-vod-body.json
 grape git-repo issues update --owner "$REPO_OWNER" --repo "$REPO_NAME" --number "$ISSUE_NUMBER" --json @/tmp/iac-vod-body.json --json-out
 ```
 

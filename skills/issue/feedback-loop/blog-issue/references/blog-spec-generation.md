@@ -95,8 +95,8 @@
 ### 作为 Issue 评论发布
 
 ```bash
-# 长 body 先写文件再 @file（外层单引号防 shell 转义）：
-printf '%s' '{"body":"[blog-issue Agent] 📋 博客 Spec Document\n\n{Spec 正文}"}' > /tmp/blog-spec.json
+# Spec 正文先写 /tmp/blog-spec-body.md（含 [blog-issue Agent] 前缀），再转 JSON @file（jq 自动转义；禁 printf 拼接）：
+jq -Rs '{body: .}' < /tmp/blog-spec-body.md > /tmp/blog-spec.json
 grape git-repo issues comments create --owner "$REPO_OWNER" --repo "$REPO_NAME" --number "$ISSUE_NUMBER" \
   --json @/tmp/blog-spec.json --json-out
 ```

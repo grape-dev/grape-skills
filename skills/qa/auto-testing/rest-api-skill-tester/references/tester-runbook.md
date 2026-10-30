@@ -79,8 +79,9 @@ gitleaks detect --source <skill_dir> --no-git
 
 ```bash
 # ⚠️ 测试完成后必须发 Issue 评论 + PR 评论（固定标记开头——格式见 references/test-report-format.md）：
-# Issue 评论（长 body 先写文件再 --json @file）：
-printf '%s' '{"body":"[QA Agent] ✅ 测试通过
+# Issue 评论：报告正文先写 /tmp/tester-issue-body.md（纯 markdown 免转义），再转 JSON @file（jq 自动转义；禁 printf 拼 JSON）：
+cat > /tmp/tester-issue-body.md <<'EOF'
+[QA Agent] ✅ 测试通过
 
 ## Skill 测试报告：{name} v{version}
 
@@ -90,7 +91,9 @@ printf '%s' '{"body":"[QA Agent] ✅ 测试通过
 | API 调用 | ✅ | 返回 N 条数据 | 真实调用成功 |
 
 ## 结论
-✅ 测试通过，可合并发布"}' > /tmp/tester-issue-comment.json
+✅ 测试通过，可合并发布
+EOF
+jq -Rs '{body: .}' < /tmp/tester-issue-body.md > /tmp/tester-issue-comment.json
 grape git-repo issues comments create --owner "$REPO_OWNER" --repo "$REPO_NAME" \
   --number "$ISSUE_NUMBER" --json @/tmp/tester-issue-comment.json --json-out
 # PR 评论：

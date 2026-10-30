@@ -69,8 +69,8 @@ grape git-repo tree --owner "$REPO_OWNER" --repo "$REPO_NAME" --depth 2 --json-o
 #   hcloud ECS ListServersDetails --limit 20 2>&1 | head -20
 #   hcloud RDS ListInstances 2>&1 | head -20
 # HUAWEI_AK/SK 缺失 → 跳过，Spec 标注「待 Coding Agent 验证」，不寻找不借用）
-# Spec body 按 references/spec-generation.md 模板（需求描述/验收标准/技术方案/IaC 资源规划）写文件，再 @file（外层单引号防 shell 转义）：
-printf '%s' '{"body":"[Issue Agent] 📋 Spec Document\n\n{Spec 正文——按 spec-generation.md 模板}"}' > /tmp/iac-spec.json
+# Spec body 按 references/spec-generation.md 模板写 /tmp/iac-spec-body.md，再转 JSON @file（jq 自动转义；禁 printf 拼接）：
+jq -Rs '{body: .}' < /tmp/iac-spec-body.md > /tmp/iac-spec.json
 grape git-repo issues comments create --owner "$REPO_OWNER" --repo "$REPO_NAME" --number "$ISSUE_NUMBER" \
   --json @/tmp/iac-spec.json --json-out
 ```

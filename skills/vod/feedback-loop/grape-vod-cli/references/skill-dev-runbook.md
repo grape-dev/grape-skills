@@ -64,7 +64,9 @@ grape git-repo issues comments create --owner "$REPO_OWNER" --repo "$REPO_NAME" 
 **4a · 需求清晰 → 以评论发布「技能需求单」**
 > ⚠️ **不改写原始 Issue body**：需求单以评论发布；**禁止 `issues update` 改 body**。
 ```bash
-# 长文用 --json @file：printf '{"body":"..."}' > /tmp/skill-req.json
+# 长文用 --json @file：先写 /tmp/skill-req-body.md（正文以 [VOD Agent] 开头），
+# 再 jq -Rs '{body: .}' < /tmp/skill-req-body.md > /tmp/skill-req.json（自动转义多行/引号；无 jq 用
+# python3 -c 'import json,sys; print(json.dumps({"body": sys.stdin.read()}))' < /tmp/skill-req-body.md > /tmp/skill-req.json）
 grape git-repo issues comments create --owner "$REPO_OWNER" --repo "$REPO_NAME" --number "$ISSUE_NUMBER" \
   --json '{"body":"[VOD Agent] 📋 技能需求单（已收敛）：\n<skill-requirement-guide.md §三 模板>"}'
 ```

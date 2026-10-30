@@ -104,8 +104,9 @@ bash {{SKILL_DIR}}/skill-publish/scripts/sync_skill_platform.sh \
 ### P10 · 汇总回复（必做——发布/下架完成后必须发 Issue 评论）
 
 ```bash
-# 长 body 先写文件再 --json @file：
-printf '%s' '{"body":"[SRE Agent] ✅ Skill 发布完成
+# 长 body 先写 /tmp/skill-publish-comment-body.md（纯 markdown 免转义），再转 JSON @file（jq 自动转义；禁 printf 拼 JSON）：
+cat > /tmp/skill-publish-comment-body.md <<'EOF'
+[SRE Agent] ✅ Skill 发布完成
 
 ## 发布结果：{name}
 
@@ -119,8 +120,9 @@ printf '%s' '{"body":"[SRE Agent] ✅ Skill 发布完成
 **发布时间**：{UTC ISO}
 **PR 追溯**：#{pr_number}
 
-**版本号说明**：ClawHub 可能因版本占用自动 bump，版本号与其他平台不同。跳过的平台版本填「—」。"}' \
-  > /tmp/skill-publish-comment.json
+**版本号说明**：ClawHub 可能因版本占用自动 bump，版本号与其他平台不同。跳过的平台版本填「—」。
+EOF
+jq -Rs '{body: .}' < /tmp/skill-publish-comment-body.md > /tmp/skill-publish-comment.json
 grape git-repo issues comments create --owner "$REPO_OWNER" --repo "$REPO_NAME" \
   --number "$ISSUE_NUMBER" --json @/tmp/skill-publish-comment.json --json-out
 # ⚠️ ClawHub 状态报「✅ 已提交（安全扫描中，通过后公开）」而不是「✅ 成功」——扫描中用户还不能安装
