@@ -19,7 +19,7 @@
 #    优先级：$GRAPE_WORK_BRANCH（权威）> 仓库默认分支 > main 探测（不存在则 master）
 WORK_BRANCH="${GRAPE_WORK_BRANCH:-$(grape git-repo repo --owner "$REPO_OWNER" --repo "$REPO_NAME" --json-out | jq -r '.default_branch // "main"')}"
 echo ">>> WORK_BRANCH=$WORK_BRANCH (来源: ${GRAPE_WORK_BRANCH:+GRAPE_WORK_BRANCH 注入值}/${GRAPE_WORK_BRANCH:-仓库默认分支})"
-echo "$WORK_BRANCH" > /tmp/work_branch.txt   # 落盘暂存，Step 6 建 PR 的 base 从此读取，杜绝改主意
+echo "$WORK_BRANCH" > "/tmp/work_branch_${ISSUE_NUMBER}.txt"   # 落盘暂存（文件名按 Issue 隔离，防并发会话互相覆盖），Step 6 建 PR 的 base 从此读取，杜绝改主意
 
 # ①-2 基线存在性核对（在 Step 0 内闭环，避免"注入值指向不存在的分支"）
 grape git-repo branches --owner "$REPO_OWNER" --repo "$REPO_NAME" --per_page 100 --json-out \
@@ -32,7 +32,7 @@ grape git status
 ```
 
 > ⚠️ **基线决策锚定（硬性原则，必须遵守）**：
-> - **PR base 一律 = `$WORK_BRANCH`**（环境变量 `$GRAPE_WORK_BRANCH` 配置值，Step 6 从 `/tmp/work_branch.txt` 读取），**禁止硬编码 `dev`/`main`/`master` 等具体值，禁止自行改为其它分支**。
+> - **PR base 一律 = `$WORK_BRANCH`**（环境变量 `$GRAPE_WORK_BRANCH` 配置值，Step 6 从 `/tmp/work_branch_${ISSUE_NUMBER}.txt`（按 Issue 隔离的锚点文件）读取），**禁止硬编码 `dev`/`main`/`master` 等具体值，禁止自行改为其它分支**。
 > - 是否依赖其它 PR（stacked）由 Agent 基于实际需求自行判断处理，**技能不提供 base 偏离**。
 
 - ⚠️ **`$GRAPE_WORK_BRANCH` 语义（重要，避免误判）**：它是**整个仓库/场景的开发基线分支**，可能是长期分支（`dev`/`weekly-xx`），**也可能叫 `feat/issue-N`（N 可等于或不等于当前 Issue 编号，是场景配置的基线名）**——不是"当前 Issue 的专属分支"。
@@ -152,12 +152,18 @@ ls tests | grep -i "{对应模块}"                                             
 读取 `references/code-review-and-quality.md` 按 5 轴审查，**并**读取 `references/pre-pr-release-check.md` 完成增量检查（§2 敏感扫描 + §3 收尾核验）；**两条全部通过**才进入 Step 6。审查范围仅限本次改动（`origin/$WORK_BRANCH...HEAD`），禁止评审历史提交。
 
 ### Step 6 · 创建 PR + Issue 评论告知
-> **base 硬性 = `$WORK_BRANCH`**（Step 0 ① 落盘的 `/tmp/work_branch.txt`，环境变量 `$GRAPE_WORK_BRANCH` 配置值）：禁止硬编码 `dev`/`main`/`master`，禁止自行改为其它分支（stacked 依赖由 Agent 自行判断，不偏离 base）。
+> **base 硬性 = `$WORK_BRANCH`**（Step 0 ① 落盘的 `/tmp/work_branch_${ISSUE_NUMBER}.txt`，环境变量 `$GRAPE_WORK_BRANCH` 配置值）：禁止硬编码 `dev`/`main`/`master`，禁止自行改为其它分支（stacked 依赖由 Agent 自行判断，不偏离 base）。
 > ⚠️ **字段名以契约为准**：关联 Issue 字段实际为 `related_issue_nums`（数组）+ `auto_close_issues`（bool）；`inner_issue_nums`/`close_related_issue` 为旧字段名，多数契约不识别。字段报 `unknown request field(s)` → 删掉关联字段只留 `title`/`head`/`base` 精简重试。
 
 ```bash
-# （Step 0 ① 落盘）读取基线，base 一律用它
-WORK_BRANCH="$(cat /tmp/work_branch.txt)"
+# （Step 0 ① 落盘）读取基线（按 Issue 隔离的锚点文件，防并发会话覆盖），base 一律用它
+WORK_BRANCH="$(cat "/tmp/work_branch_${ISSUE_NUMBER}.txt")"
+
+# 一致性兜底校验（方案二）：$GRAPE_WORK_BRANCH 注入且与锚点文件读取值不一致 → 告警并中止，不以错误 base 建 PR
+if [ -n "$GRAPE_WORK_BRANCH" ] && [ "$WORK_BRANCH" != "$GRAPE_WORK_BRANCH" ]; then
+  echo ">>> ⚠️ 基线不一致：锚点文件 /tmp/work_branch_${ISSUE_NUMBER}.txt=$WORK_BRANCH，\$GRAPE_WORK_BRANCH=$GRAPE_WORK_BRANCH——疑似锚点被覆盖，中止建 PR，请人工核对基线" >&2
+  exit 1
+fi
 
 # base = $WORK_BRANCH（字段以契约为准：related_issue_nums + auto_close_issues；body 必带，生成的 PR 才有完整描述）
 grape git-repo pulls create --owner "$REPO_OWNER" --repo "$REPO_NAME" \
@@ -358,7 +364,7 @@ grape tasks complete --json '{
 - ❌ 不探测其它 token（`printenv BOT_*`/`USER_*`、`env | grep TOKEN`，**含只算长度**）——只用 `$GRAPE_SESSION_TOKEN`。
 - ❌ 不 clone 成子目录 / `/tmp` 再 `cp .git` 手工拼装（worktree 未就绪按 Step 0 固定三步原地 clone）。
 - ❌ 不用裸 `git`（`git status`/`git clone`/`git branch` 等一律走 `grape git`，保证凭据注入、token 零暴露）。
-- ❌ 不把分支名硬编码成 `dev`/`main`/`master` 等具体值——一律用解析出的 `$WORK_BRANCH`（Step 0 ① / `/tmp/work_branch.txt`）。
+- ❌ 不把分支名硬编码成 `dev`/`main`/`master` 等具体值——一律用解析出的 `$WORK_BRANCH`（Step 0 ① / `/tmp/work_branch_${ISSUE_NUMBER}.txt`）。
 - ❌ base 自行改为其它分支（stacked 依赖由 Agent 自行判断，但 **PR base 一律 = `$WORK_BRANCH`**）。
 - ❌ 不给 `pulls update` 传 `state`（不在允许集；误建 PR 按 Step 6 标注废弃）。
 - ❌ 不因"等待用户回复/审查结果"跳过最终 Step（tasks complete）——回复/交办后即算本轮完成，必须收尾。
