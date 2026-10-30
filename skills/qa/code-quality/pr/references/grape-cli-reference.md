@@ -64,6 +64,8 @@ grape --version      # 确认版本
 
 > ⚠️ **CLI 契约限制（重要）**：`grape git-repo pulls comments create` 的 body 字段仅支持 `body`，**不支持** `commit_id`/`path`/`position` 行内评论参数；评论 resolve（PUT）命令**不存在**。这两个能力契约未覆盖 → **不 curl 直连补齐**，统一通过最终总结评论输出「已修复/新增问题」清单（问题定位在评论中标注 文件:行号）。
 
+> ⚠️ **405 风险（重要）**：`pulls comments create` 可能返回 **405 Method Not Allowed**——属 **GitCode v5 API 端点方法级拒绝（open/merged PR 均可触发，与 PR 是否合并无关，不要归因为「PR 已合并」）**，不是请求字段或 PR 状态问题。处理：降级 `grape git-repo issues comments create` 发关联 Issue 评论（body 注明 PR 编号 + 降级原因）；PR 无关联 Issue → 结论写入 tasks complete result_text（不丢结论，见 pr-runbook 能力五 405 降级块）。
+
 ### 3.5 关联 Issue 读写（配置检查）
 
 | 命令 | 用途 |
@@ -142,6 +144,12 @@ pr 引用的命令子集（§3.1-§3.6）经 `grape commands` + `grape <cmd> --h
 ### 无 grape api 逃生舱
 
 v0.2.2 移除 `grape api` 通用兜底命令。契约未覆盖的端点无法通过 CLI 调用，不要 curl 直连。
+
+### 错误排查（405）
+
+| 现象 | 归因 | 处理 |
+|------|------|------|
+| `pulls comments create` 返回 405 Method Not Allowed | **GitCode v5 API 端点方法级拒绝——open/merged PR 均可触发，与 PR 是否合并无关，不要归因为「PR 已合并」** | 降级 `grape git-repo issues comments create` 发关联 Issue 评论（body 注明 PR 编号 + 降级原因）；无关联 Issue → 结论写入 tasks complete result_text（见 pr-runbook 能力五 405 降级块） |
 
 ### 不存在的能力（不要尝试）
 
