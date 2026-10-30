@@ -73,7 +73,8 @@ grape git-repo issues update --owner "$REPO_OWNER" --repo "$REPO_NAME" --number 
 # needs-discussion → 分配责任人 → 逐维度追问 → 标记 need-info
 # not-feasible → 评论说明不可行 → 标记 invalid
 
-# 打标签（⚠️ `labels create` 若返回 400 属平台行为，不要排查，直接用下方 update 的 labels 落地，平台自动补建标签）
+# 打标签（⚠️ `labels create` 若返回 400 属平台行为，不要排查，改用下方 `issues update` 的 labels 字段落地；
+#   若 `issues update` 带 labels 仍返回 403 → 维护者权限不足，停止重试并告知用户需管理员/维护者手动配置标签）
 grape git-repo labels create --owner "$REPO_OWNER" --repo "$REPO_NAME" --json '{"name":"feature","color":"#a2eeef"}' 2>/dev/null || true
 grape git-repo issues update --owner "$REPO_OWNER" --repo "$REPO_NAME" --number "$ISSUE_NUMBER" \
   --json '{"body":"'"$ISSUE_BODY"'","labels":"feature,triaged"}'
@@ -186,7 +187,8 @@ grape tasks complete --json '{
 | `No such command 'X'` | 命令名错，核对 runbook / reference；仍不确定才 `grape commands <关键词>`。**`grape issues update` 不存在**——改 Issue 用 `grape git-repo issues update` |
 | `unknown request field(s): ...` | `--json` 字段不在允许集，看 `--help` 的 Body fields 删除多余字段 |
 | Issue 原始描述被冲掉 / `issues update` 后 body 变空 | `issues update` 为**整体覆盖**——先 `git-repo issues get` 回取原始 body 回填再 update（见 Step 4）；正文内容改走 `issues comments create` 发布，不 update 改写 |
-| `labels create` 返回 400 | 平台行为，不要排查——用 `issues update` 的 `labels` 字段落地（自动补建标签） |
+| `labels create` 返回 400 | 平台行为，不要排查——改用 `issues update` 的 `labels` 字段落地 |
+| `issues update` 带 `labels` 返回 403 | 维护者权限不足（body/assignee 正常、仅 labels 失败）——停止重试，告知用户需管理员/维护者手动配置标签 |
 | `a2a handoff` 非 2xx / 未命中 | **不探索 `--help`**：回看 Step 2/5 确认目标 agent 是否在当前场景节点集合中（`scenes detail` 的 nodes）；缺失 → 按 Step 5 未命中分支说明 + `next_step=a2a_need_clarify` 收尾；重试 ≤3 次仍失败 → 评论说明需人工介入 |
 | 401 凭据失效 | 说明"凭据已失效"，不换 token |
 | 403 账户/平台类 | 说明需 `grape_`/JWT，本技能一般不涉及 |
