@@ -87,7 +87,7 @@ grape git-repo issues update --owner "$REPO_OWNER" --repo "$REPO_NAME" --number 
 ```bash
 echo "scene_id=${GRAPE_SCENE_ID:+set} GRAPE_SCENE_ID=<$GRAPE_SCENE_ID>"
 # 场景 ID 未注入（空串）→ 跳到第 2 步（标注"场景未绑定，按常见约定路由"）
-SCENE_NODES="$(grape scenes detail --scene_id "$GRAPE_SCENE_ID" --json-out 2>/dev/null)"
+SCENE_NODES="$(grape scenes detail --scene_id "$GRAPE_SCENE_ID" --repo "$REPO_FULL_NAME" --json-out 2>/dev/null)"    # ⚠️ 跨流水线场景必须带 --repo 定位归属仓库；404 时先加 --repo 重试
 echo "$SCENE_NODES"
 # 输出本场景可用 Agent 集合（nodes[].tag 或 skill 名 → agent 值）
 echo "scene_agents: $(echo "$SCENE_NODES" | jq -r '[.nodes[]?.tag // .nodes[]?.skill] | unique | join(",")' 2>/dev/null)"
@@ -146,12 +146,10 @@ grape git-repo commits --owner "$REPO_OWNER" --repo "$REPO_NAME" --per_page 20 -
 > 环节必做：**tasks complete 之前**审视一次是否遇 CLI/技能体验问题、有无明确可执行建议；**仅在有明确建议时**调用下方命令上报（无建议不调用）。审视结论写入 Step 7 `actions`，便于归档可见。
 
 ```bash
-# ⚠️ 有明确建议时：只需传 category/title/description/feedback_kind；
+# ⚠️ 有明确建议时：CLI 仅支持 --json body 形式（body fields: category*/description*/title*/feedback_kind），不存在 --category/--feedback_kind/--title/--description 选项；
 #   title 以 `[Agent feedback]` 开头（便于转 Issue 后辨识来源）；仓库/任务/技能/event_seq 由服务端从本次会话的 GRAPE_SESSION_TOKEN 自动归属（Agent 无需、也不应传）；
 #   每任务 ≤2 条，429 即停不重试；`grape commands feedback` 未见命令 → 不启用，不 curl 兜底；body 不含 token/密钥/内部路径
-grape feedback submit --category suggestion --feedback_kind skill_quality \
-  --title "[Agent feedback] grape 命令与文档不符：关于 --xxx" \
-  --description "grape <命令> 实测 --yyy 不存在，与 grape-cli-reference.md 不符；需 --help 反复试错。"
+grape feedback submit --json '{"category":"suggestion","feedback_kind":"skill_quality","title":"[Agent feedback] grape 命令与文档不符：关于 --xxx","description":"grape <命令> 实测 --yyy 不存在，与 grape-cli-reference.md 不符；需 --help 反复试错。"}'
 ```
 - **审视触发**（有则上报，无则跳过）：命令/参数报错与文档不符、命令缺失、依赖 --help 反复试错、token/步骤浪费、Spec/标签流程指引与实际 CLI 行为偏差。
 - **提交失败静默**：feedback 是附带动作，失败不影响后续收尾（已在 tasks complete 前，直接继续 Step 7）。

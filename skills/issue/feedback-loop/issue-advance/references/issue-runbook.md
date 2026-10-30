@@ -107,7 +107,7 @@ grape tasks notify --json '{"assignee":"{责任人GitCode用户名 或 grape_bot
 
 ```bash
 # ⚠️ 防悬空：$GRAPE_SCENE_ID 非空时先查场景节点——确认 coding 节点存在再交办
-grape scenes detail --scene_id "$GRAPE_SCENE_ID" --json-out    # 仅 ${GRAPE_SCENE_ID:-} 非空时执行
+grape scenes detail --scene_id "$GRAPE_SCENE_ID" --repo "$REPO_FULL_NAME" --json-out    # 仅 ${GRAPE_SCENE_ID:-} 非空时执行；⚠️ 跨流水线场景必须带 --repo 定位归属仓库；404 时先加 --repo 重试
 # ⚠️ 防重复：先查 pipeline，已含目标 agent（如 coding:a2a_event）则不重复 A2A，只发评论
 grape issues pipeline --owner "$REPO_OWNER" --repo "$REPO_NAME" --number "$ISSUE_NUMBER" --json-out
 # 交办（必须携带真实 issue_number；pr_number 有则填，无则不填，严禁混用）
