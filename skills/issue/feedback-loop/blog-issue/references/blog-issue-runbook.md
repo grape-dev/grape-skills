@@ -88,9 +88,9 @@ curl -s --max-time 10 "https://$BLOG_HOST/api/articles?page=1&size=2"
 ### B2 · 博客 Spec 生成（内容规格）
 
 ```bash
-# 按 references/blog-spec-generation.md 模板组织（主题/风格/结构/配图规格/视频规格/发布目标/验收标准）
-# 长 body 先写文件再 @file（外层单引号防 shell 转义）：
-printf '%s' '{"body":"[blog-issue Agent] 📋 博客 Spec Document\n\n{Spec 正文}"}' > /tmp/blog-spec.json
+# 按 references/blog-spec-generation.md 模板组织（主题/风格/结构/配图规格/视频规格/发布目标/验收标准）写 /tmp/blog-spec-body.md
+# 再转 JSON @file（jq -R 原样读入、-s 自动转义多行/引号——禁 printf 拼接）：
+jq -Rs '{body: .}' < /tmp/blog-spec-body.md > /tmp/blog-spec.json
 grape git-repo issues comments create --owner "$REPO_OWNER" --repo "$REPO_NAME" --number "$ISSUE_NUMBER" \
   --json @/tmp/blog-spec.json --json-out
 ```
@@ -172,8 +172,8 @@ grape git-repo issues update --owner "$REPO_OWNER" --repo "$REPO_NAME" --number 
 ### G3 · 通用 Spec（feature/enhancement 类必做）
 
 ```bash
-# 按 references/spec-generation.md 模板（需求描述/技术方案/范围/依赖/测试策略/风险）：
-printf '%s' '{"body":"[Issue Agent] 📋 Spec Document\n\n{Spec 正文}"}' > /tmp/gen-spec.json
+# 按 references/spec-generation.md 模板（需求描述/技术方案/范围/依赖/测试策略/风险）写 /tmp/gen-spec-body.md，再转 JSON @file（jq 自动转义；禁 printf 拼接）：
+jq -Rs '{body: .}' < /tmp/gen-spec-body.md > /tmp/gen-spec.json
 grape git-repo issues comments create --owner "$REPO_OWNER" --repo "$REPO_NAME" --number "$ISSUE_NUMBER" \
   --json @/tmp/gen-spec.json --json-out
 ```

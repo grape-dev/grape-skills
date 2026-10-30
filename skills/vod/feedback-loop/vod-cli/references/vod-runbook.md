@@ -67,12 +67,14 @@ grape git-repo pulls list --owner "$REPO_OWNER" --repo "$REPO_NAME" --state all 
 
 按 §四 模板写结构化收敛正文到文件，以评论发布：
 ```bash
-# 先写 /tmp/vod-body-N.md（模板见 requirement-elicit-guide.md §四），body 以 [VOD Agent] 开头，再转 JSON 发评论
+# 先写 /tmp/vod-body-N.md（模板见 requirement-elicit-guide.md §四），正文以 [VOD Agent] 开头，再转 JSON 发评论
+# ⚠️ 禁止 printf/命令替换内联拼 JSON：多行、引号、反斜杠正文会生成非法 JSON，导致 --json 校验失败
+jq -Rs '{body: .}' < /tmp/vod-body-N.md > /tmp/vod-comment.json   # -R 原样读入、-s 拼为单字符串，换行/引号/反斜杠自动转义
 grape git-repo issues comments create --owner "$REPO_OWNER" --repo "$REPO_NAME" --number "$ISSUE_NUMBER" \
-  --json "{\"body\":\"[VOD Agent] 已结构化收敛需求：\n\n$(cat /tmp/vod-body-N.md)\"}" --json-out
-# 或长文用 @file：先转成 {"body":"[VOD Agent] ..."} 的 json 文件再 --json @file
+  --json @/tmp/vod-comment.json --json-out
+# 备选（无 jq 环境时——worker 环境必有 python3）：
+python3 -c 'import json,sys; print(json.dumps({"body": sys.stdin.read()}))' < /tmp/vod-body-N.md > /tmp/vod-comment.json
 ```
-> 更稳：`printf '{"body":"[VOD Agent] 已结构化收敛需求：%s"}' "$(cat /tmp/vod-body-N.md)" > /tmp/body.json` 再 `--json @/tmp/body.json`。
 
 > ⚠️ **成功判定与不重试（强制）**：`--json-out` 返回含评论对象 `id` = **发布成功，立即停止**——
 > - **不要再去查 `comments create --help`**、**不要重建/重新校验 json**、**不要重复发布同一条评论**（重复会刷屏、污染 Issue 讨论）；

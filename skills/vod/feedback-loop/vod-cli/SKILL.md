@@ -1,6 +1,6 @@
 ﻿---
 name: vod-cli
-version: 3.0.0
+version: 3.0.1
 description: |
   开发者声音（VOD）分析技能（CLI 版）。通过全命令走查表（vod-runbook）逐步执行：知识基线 → 读 Issue/历史 → 清晰度判断 → 收敛 / 澄清追问 / 纯咨询 → A2A 交办 → tasks complete 收尾。
   职责：接管 issue_opened 审视开发者提交的 Issue，澄清后结构化总结并 A2A 交办 Issue Agent。

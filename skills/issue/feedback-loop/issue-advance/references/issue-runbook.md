@@ -82,8 +82,8 @@ grape git-repo contents --owner "$REPO_OWNER" --repo "$REPO_NAME" --path CODEOWN
 ### Step 5b · Spec 发布（评级 ready 时）
 
 ```bash
-# 按 references/spec-generation.md 模板写 body 到文件，再 --json @file
-printf '{"body":"%s"}' "$(cat /tmp/spec-body.md)" > /tmp/spec.json
+# 按 references/spec-generation.md 模板写 body 到 /tmp/spec-body.md，再转 JSON --json @file（jq 自动转义多行/引号；禁 printf 拼接）
+jq -Rs '{body: .}' < /tmp/spec-body.md > /tmp/spec.json
 grape git-repo issues comments create --owner "$REPO_OWNER" --repo "$REPO_NAME" --number "$ISSUE_NUMBER" \
   --json @/tmp/spec.json
 ```

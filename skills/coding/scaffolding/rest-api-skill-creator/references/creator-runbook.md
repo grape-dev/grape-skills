@@ -128,7 +128,9 @@ bash {{SKILL_DIR}}/rest-api-skill-creator/scripts/create_rest_api_skill_pr.sh "$
 ```
 ⚠️ **创建 PR 后必须发 Issue 评论告知**（长 body 先写文件再 --json @file）：
 ```bash
-printf '%s' '{"body":"[Coding Agent] ✅ Skill 已创建并提交 PR
+# 评论正文先写 /tmp/creator-comment-body.md（纯 markdown 免转义），再转 JSON @file（jq 自动转义；禁 printf 拼 JSON）：
+cat > /tmp/creator-comment-body.md <<'EOF'
+[Coding Agent] ✅ Skill 已创建并提交 PR
 
 **Skill 名称**：{name}
 **功能摘要**：{一句话描述}
@@ -138,7 +140,9 @@ printf '%s' '{"body":"[Coding Agent] ✅ Skill 已创建并提交 PR
 **测试状态**：已 A2A 交棒 QA Agent，测试中
 
 **下一步**：
-- 测试通过后自动合并 → 发布"}' > /tmp/creator-comment.json
+- 测试通过后自动合并 → 发布
+EOF
+jq -Rs '{body: .}' < /tmp/creator-comment-body.md > /tmp/creator-comment.json
 grape git-repo issues comments create --owner "$REPO_OWNER" --repo "$REPO_NAME" \
   --number "$ISSUE_NUMBER" --json @/tmp/creator-comment.json --json-out
 ```
