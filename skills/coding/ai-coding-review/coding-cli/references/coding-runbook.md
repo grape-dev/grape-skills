@@ -194,7 +194,7 @@ echo "scene_id=${GRAPE_SCENE_ID:+set} PR_NUMBER=${PR_NUMBER:+set}"
 # 场景 ID 非空时：取场景 nodes → 解析可用 Agent 集合 → 校验 qa 命中
 SCENE_NODES="$(grape scenes detail --scene_id "$GRAPE_SCENE_ID" --json-out 2>/dev/null)"
 echo "scene_agents: $(echo "$SCENE_NODES" | jq -r '[.nodes[]?.tag // .nodes[]?.skill] | unique | join(",")' 2>/dev/null)"
-if echo "$SCENE_NODES" | jq -e --arg a "qa" '[.nodes[] | ((.tag // "")|ascii_downcase) + " " + ((.skill // "")|ascii_downcase)] | any(startswith($a) or startswith("$a-"))' >/dev/null 2>&1; then
+if echo "$SCENE_NODES" | jq -e --arg a "qa" '[.nodes[] | ((.tag // "")|ascii_downcase) + " " + ((.skill // "")|ascii_downcase)] | any(startswith($a) or startswith($a + "-"))' >/dev/null 2>&1; then
   echo "OK: scene contains qa node → 可 A2A QA"
 else
   echo "BLOCK: scene (id=$GRAPE_SCENE_ID) 不含 qa 节点 → 不发起 QA A2A"
@@ -289,7 +289,7 @@ grape git-repo pulls comments create --owner "$REPO_OWNER" --repo "$REPO_NAME" -
 echo "scene_id=${GRAPE_SCENE_ID:+set}"
 SCENE_NODES="$(grape scenes detail --scene_id "$GRAPE_SCENE_ID" --json-out 2>/dev/null)"
 echo "scene_agents: $(echo "$SCENE_NODES" | jq -r '[.nodes[]?.tag // .nodes[]?.skill] | unique | join(",")' 2>/dev/null)"
-if echo "$SCENE_NODES" | jq -e --arg a "qa" '[.nodes[] | ((.tag // "")|ascii_downcase) + " " + ((.skill // "")|ascii_downcase)] | any(startswith($a) or startswith("$a-"))' >/dev/null 2>&1; then
+if echo "$SCENE_NODES" | jq -e --arg a "qa" '[.nodes[] | ((.tag // "")|ascii_downcase) + " " + ((.skill // "")|ascii_downcase)] | any(startswith($a) or startswith($a + "-"))' >/dev/null 2>&1; then
   echo "OK: scene contains qa node → 可 A2A qa"
   grape a2a handoff --json '{
     "agent": "qa",

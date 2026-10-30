@@ -108,7 +108,7 @@ grape scenes detail --scene_id "$GRAPE_SCENE_ID" --json-out   # nodes[].skill �
 ```bash
 # TARGET_AGENT 按第 2 步取值（coding / sre / vod）；先校验场景命中，再 handoff
 TARGET_AGENT="coding"   # 按需求类型取第 2 步表值
-if echo "$SCENE_NODES" | jq -e --arg a "$TARGET_AGENT" '[.nodes[] | ((.tag // "")|ascii_downcase) + " " + ((.skill // "")|ascii_downcase)] | any(startswith($a) or startswith(("$a-")))' >/dev/null 2>&1; then
+if echo "$SCENE_NODES" | jq -e --arg a "$TARGET_AGENT" '[.nodes[] | ((.tag // "")|ascii_downcase) + " " + ((.skill // "")|ascii_downcase)] | any(startswith($a) or startswith($a + "-"))' >/dev/null 2>&1; then
   echo "OK: scene contains $TARGET_AGENT agent → 可 A2A"
 else
   echo "BLOCK: scene 不含 $TARGET_AGENT agent → 不 A2A，评论说明 + next_step=a2a_need_clarify"

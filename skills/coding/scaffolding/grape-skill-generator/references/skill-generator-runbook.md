@@ -142,7 +142,7 @@ echo "scene_agents: $(echo "$SCENE_NODES" | jq -r '[.nodes[]?.tag // .nodes[]?.s
 **第 2 步：校验 qa 节点命中**
 ```bash
 TARGET_AGENT="qa"
-if echo "$SCENE_NODES" | jq -e --arg a "$TARGET_AGENT" '[.nodes[] | ((.tag // "")|ascii_downcase) + " " + ((.skill // "")|ascii_downcase)] | any(startswith($a) or startswith(("$a-")))' >/dev/null 2>&1; then
+if echo "$SCENE_NODES" | jq -e --arg a "$TARGET_AGENT" '[.nodes[] | ((.tag // "")|ascii_downcase) + " " + ((.skill // "")|ascii_downcase)] | any(startswith($a) or startswith($a + "-"))' >/dev/null 2>&1; then
   echo "OK: scene contains qa agent → 可 A2A"
 else
   echo "BLOCK: scene 不含 qa 节点 → 不 A2A，评论说明 + next_step=reply_comment"

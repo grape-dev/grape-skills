@@ -91,7 +91,7 @@ echo "scene_id=${GRAPE_SCENE_ID:+set}"
 # 场景 ID 非空时：取场景 nodes → 解析可用 Agent → 校验 coding 命中
 SCENE_NODES="$(grape scenes detail --scene_id "$GRAPE_SCENE_ID" --json-out 2>/dev/null)"
 echo "scene_agents: $(echo "$SCENE_NODES" | jq -r '[.nodes[]?.tag // .nodes[]?.skill] | unique | join(",")' 2>/dev/null)"
-if echo "$SCENE_NODES" | jq -e --arg a "coding" '[.nodes[] | ((.tag // "")|ascii_downcase) + " " + ((.skill // "")|ascii_downcase)] | any(startswith($a) or startswith("$a-"))' >/dev/null 2>&1; then
+if echo "$SCENE_NODES" | jq -e --arg a "coding" '[.nodes[] | ((.tag // "")|ascii_downcase) + " " + ((.skill // "")|ascii_downcase)] | any(startswith($a) or startswith($a + "-"))' >/dev/null 2>&1; then
   echo "OK: scene contains coding node → 可 A2A coding"
 else
   echo "BLOCK: scene (id=$GRAPE_SCENE_ID) 不含 coding 节点 → 不发起 coding A2A"
