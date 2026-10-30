@@ -130,6 +130,7 @@ grape git-repo issues comments create --owner "$REPO_OWNER" --repo "$REPO_NAME" 
 ```bash
 echo "scene_id=${GRAPE_SCENE_ID:+set} GRAPE_SCENE_ID=<$GRAPE_SCENE_ID>"
 # 场景 ID 未注入（空串）→ 跳到第 2 步（标注"场景未绑定，沿用默认交办 issue"）
+# 注：`grape scenes detail` 仅接受 `--scene_id`（不支持 `--repo`）；repo 上下文由会话/任务注入
 SCENE_NODES="$(grape scenes detail --scene_id "$GRAPE_SCENE_ID" --json-out 2>/dev/null)"
 echo "$SCENE_NODES"
 # 输出本场景可用 Agent 集合（nodes[].tag 或 skill 名 → agent 值）
@@ -157,6 +158,7 @@ fi
 - **命中** → 进入第 3 步发起 A2A。
 - **未命中**（如场景只有部分节点、无 issue）→ **不发起 A2A**，评论措辞温和面向用户，说明"当前任务已完成，但由于当前开发流水线未配置 **xx Agent**（如 issue），本次未发起 A2A；待你确认/配置该环节后，再进行下一步动作"；`next_step=a2a_need_clarify`。**禁止用"平台返回 skipped / not_in_scene / 请人工确认节点可用性"这类疑似 bug 的硬措辞，也不要暴露 scene id / 场景内部节点信息给用户。**
 - 场景未绑定（`$GRAPE_SCENE_ID` 空）→ 沿用默认 `issue` 交办，在评论注明"场景未绑定，按默认路由交办"。
+- **跨流水线移交降级分支**：若调用 `scenes detail` 返回空/404（`$SCENE_NODES` 为空），且本次任务的上下文来自**跨流水线移交**（触发事件为 `a2a_event`，或 A2A payload / `cross_scene_handoff` 携带移交上下文，即本会话的 `$GRAPE_SCENE_ID` 指向移交方流水线的场景、对当前 token 不可见）→ **不 BLOCK**：信任移交上下文，输出「场景不可见（跨流水线移交，信任移交上下文）」，直接按第 3 步发起 A2A（目标 agent 取移交上下文指定的下一节点，未指定则默认 `issue`），并在评论注明"任务由跨流水线移交而来，场景核验不可见，已按移交上下文交办"。此降级**仅限**「404 且上下文来自跨流水线移交」两个条件同时满足；非移交场景的空/未命中仍按上述 BLOCK / 未命中分支处理。
 
 **第 3 步：发起 A2A**
 ```bash
@@ -179,12 +181,11 @@ grape a2a handoff --json '{
 > 环节必做：**tasks complete 之前**审视一次是否遇 CLI/技能体验问题、有无明确可执行建议；**仅在有明确建议时**调用下方命令上报（无建议不调用）。审视结论写入 Step 6 `actions`，便于归档可见。
 
 ```bash
-# ⚠️ 有明确建议时：只需传 category/title/description/feedback_kind；
+# ⚠️ 有明确建议时：CLI 仅支持 --json body 形式（body fields: category*/description*/title*/feedback_kind，
+#   不存在 --category/--feedback_kind/--title/--description 选项，勿用选项形式调用）；
 #   title 以 `[Agent feedback]` 开头（便于转 Issue 后辨识来源）；仓库/任务/技能/event_seq 由服务端从本次会话的 GRAPE_SESSION_TOKEN 自动归属（Agent 无需、也不应传）；
 #   每任务 ≤2 条，429 即停不重试；`grape commands feedback` 未见命令 → 不启用，不 curl 兜底；body 不含 token/密钥/内部路径
-grape feedback submit --category suggestion --feedback_kind skill_quality \
-  --title "[Agent feedback] grape 命令与文档不符：关于 --xxx" \
-  --description "grape <命令> 实测 --yyy 不存在，与 grape-cli-reference.md 不符；需 --help 反复试错。"
+grape feedback submit --json '{"category":"suggestion","feedback_kind":"skill_quality","title":"[Agent feedback] grape 命令与文档不符：关于 --xxx","description":"grape <命令> 实测 --yyy 不存在，与 grape-cli-reference.md 不符；需 --help 反复试错。"}'
 ```
 - **审视触发**（有则上报，无则跳过）：命令/参数报错与文档不符、命令缺失、依赖 --help 反复试错、token/步骤浪费、需求引导/澄清流程指引与实际 CLI 行为偏差。
 - **提交失败静默**：feedback 是附带动作，失败不影响后续收尾（已在 tasks complete 前，直接继续 Step 6）。
