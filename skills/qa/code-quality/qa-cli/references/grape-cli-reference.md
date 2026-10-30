@@ -8,7 +8,7 @@
 1. **命令是契约驱动的**：`grape <group> <verb> [--参数]` 由服务端 `/openapi.json`（或内置快照）动态生成。**不确定命令 → 先发现，别猜名字。**
 2. **token 决定你能做什么**：`GRAPE_SESSION_TOKEN`（`tk_`）= 会话级，任务环境默认注入，覆盖本技能全部日常操作（workflows / Agent Context / git-repo）。账户/平台管理类（skills/auth/repos-managed…）对 `tk_` 返回 **403**，需 `GRAPE_API_TOKEN`（`grape_`）或 Web JWT——**本技能一般用不到**。
 3. **读仓库用 `git-repo`，动工作流用 `tasks`/`a2a`，查 Issue/事件/上下文用 `issues`/`events`/`knowledge`。**
-4. **结构化内容放评论，不硬改 Issue/PR 状态**：审查结论以 PR 行内评论 + 汇总评论落地；Issue 阶段/状态属 user 层，agent 不改。
+4. **结构化内容放评论，不硬改 Issue/PR 状态**：审查结论以 PR 评论 + 汇总评论落地；Issue 阶段/状态属 user 层，agent 不改。
 5. **机器可读输出加 `--json-out`**；长 JSON 用 `--json @file.json`（不手拼内联）。
 
 ## 命令发现（拿不准命令名时必做）
@@ -35,9 +35,10 @@ grape git-repo pulls files --owner {owner} --repo {repo} --number {number} --jso
 # PR 行内评论列表（审查前核对既有问题是否已修复；discussion_id 为对象 discussion_id 字段）
 grape git-repo pulls comments list --owner {owner} --repo {repo} --number {number} --json-out
 
-# 发布行内评论（含 diff 定位字段 commit_id/path/position；body 以 [$AGENT_NAME] 开头）
+# 发布问题评论（⚠️ 契约仅支持 body 字段，不支持 commit_id/path/position 行内定位字段，传入报 unknown request field(s)；
+# 问题定位以 文件路径:行号 写进 body；body 以 [$AGENT_NAME] 开头）
 grape git-repo pulls comments create --owner {owner} --repo {repo} --number {number} \
-  --json '{"body":"[$AGENT_NAME] ...","commit_id":"'$HEAD_SHA'","path":"src/config.py","position":42}'
+  --json '{"body":"[$AGENT_NAME] 🔴 Critical(src/config.py:42)：..."}'
 
 # 发布汇总评论（仅 body，无定位字段）
 grape git-repo pulls comments create --owner {owner} --repo {repo} --number {number} \
@@ -88,7 +89,7 @@ grape issues review-reject --issue_id ${GRAPE_ISSUE_ID:-{id}} --json '{"target":
 grape tasks complete --json '{
   "result_text": "结论：PR #N 审查完成。",
   "next_step": "done",
-  "actions": ["代码审查 + 工作流审查", "发布行内评论 + 汇总评论", "A2A 交办 coding Agent 修复"],
+  "actions": ["代码审查 + 工作流审查", "发布问题评论 + 汇总评论", "A2A 交办 coding Agent 修复"],
   "conclusion": "PR #N 审查结论：{通过 / 需修改}；发现问题 {n} 项；A2A 交办 coding",
   "artifacts": ["PR #N 审查评论（comment id=XXXXXX）", "A2A event seq=XXXX"],
   "issue_summary": "PR #N 审查完成 | 结论 {通过/需修改} | 发现 {n} 项 | A2A {已/未}交办"
