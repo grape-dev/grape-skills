@@ -222,10 +222,10 @@ grape a2a handoff --json '{
 > ⚠️ **Agent feedback 审视**（环节必做、提交可选，**在 tasks complete 之前**执行）：审视一次是否遇 CLI/技能体验问题、有无明确可执行建议；仅在有明确建议时调用下方命令上报（无建议不调用）。审视动作会写入 actions。
 > ```bash
 > # ⚠️ 有明确建议时：只需传 category/title/description/feedback_kind；
-> #   仓库/任务/技能/event_seq 由服务端从本次会话的 GRAPE_SESSION_TOKEN 自动归属（Agent 无需、也不应传）；
+> #   title 以 `[Agent feedback]` 开头（便于转 Issue 后辨识来源）；仓库/任务/技能/event_seq 由服务端从本次会话的 GRAPE_SESSION_TOKEN 自动归属（Agent 无需、也不应传）；
 > #   每任务 ≤2 条，429 即停不重试；`grape commands feedback` 未见命令 → 不启用，不 curl 兜底；body 不含 token/密钥/内部路径
 > grape feedback submit --category suggestion --feedback_kind cli_ux \
->   --title "grape 命令与文档不符：关于 --xxx" \
+>   --title "[Agent feedback] grape 命令与文档不符：关于 --xxx" \
 >   --description "grape <命令> 实测 --yyy 不存在，与 grape-cli-reference.md 不符；需 --help 反复试错。"
 > ```
 > 触发（有则上报，无则跳过）：命令/参数报错与文档不符、命令缺失、契约字段不被识别、依赖 --help 反复试错、token/步骤浪费。
@@ -313,10 +313,10 @@ fi
 > ⚠️ **Agent feedback 审视**（环节必做、提交可选，**在 tasks complete 之前**执行）：审视一次是否遇 CLI/技能体验问题、有无明确可执行建议；仅在有明确建议时调用下方命令上报（无建议不调用）。审视动作会写入 actions。
 > ```bash
 > # ⚠️ 有明确建议时：只需传 category/title/description/feedback_kind；
-> #   仓库/任务/技能/event_seq 由服务端从本次会话的 GRAPE_SESSION_TOKEN 自动归属（Agent 无需、也不应传）；
+> #   title 以 `[Agent feedback]` 开头（便于转 Issue 后辨识来源）；仓库/任务/技能/event_seq 由服务端从本次会话的 GRAPE_SESSION_TOKEN 自动归属（Agent 无需、也不应传）；
 > #   每任务 ≤2 条，429 即停不重试；`grape commands feedback` 未见命令 → 不启用，不 curl 兜底；body 不含 token/密钥/内部路径
 > grape feedback submit --category suggestion --feedback_kind cli_ux \
->   --title "grape 命令与文档不符：关于 --xxx" \
+>   --title "[Agent feedback] grape 命令与文档不符：关于 --xxx" \
 >   --description "grape <命令> 实测 --yyy 不存在，与 grape-cli-reference.md 不符；需 --help 反复试错。"
 > ```
 > 触发（有则上报，无则跳过）：命令/参数报错与文档不符、命令缺失、契约字段不被识别、依赖 --help 反复试错、token/步骤浪费。
