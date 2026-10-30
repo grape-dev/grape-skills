@@ -18,7 +18,7 @@
 ### 1. 确保标签存在且有颜色
 
 先 `grape git-repo labels list` 查仓库已有标签；如果标签尚未创建，用以下命令创建（带上颜色参数）：
-> ⚠️ 若 `labels create` 返回 400/报错，**属平台行为不要排查**——直接用 Step 2 的 `issues update` 的 `labels` 字段落地（平台会自动补建标签）。
+> ⚠️ 若 `labels create` 返回 400/报错，**属平台行为不要排查**——改用 Step 2 的 `issues update` 的 `labels` 字段落地。若 `issues update` 带 `labels` 仍返回 403，说明维护者权限不足，停止重试并告知用户需管理员/维护者手动配置标签。
 
 ```bash
 grape git-repo labels create --owner {owner} --repo {repo} \
@@ -33,6 +33,7 @@ grape git-repo labels create --owner {owner} --repo {repo} \
 ISSUE_BODY="$(grape git-repo issues get --owner "$REPO_OWNER" --repo "$REPO_NAME" --number "$ISSUE_NUMBER" --json-out | jq -r '.body')"
 grape git-repo issues update --owner {owner} --repo {repo} --number {number} \
   --json '{"body":"'"$ISSUE_BODY"'","labels":"feature,triaged"}'
+# ⚠️ 若返回 403（body/assignee 正常但 labels 失败）→ 维护者权限不足，停止重试并告知用户需管理员/维护者手动配置标签
 ```
 
 多个标签用逗号分隔。如果标签定义已在仓库中存在，跳过创建步骤，直接 update issue。
