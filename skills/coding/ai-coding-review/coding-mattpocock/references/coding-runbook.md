@@ -13,7 +13,7 @@
 ```bash
 # 工作基线（PR base）
 WORK_BRANCH="${GRAPE_WORK_BRANCH:-$(grape git-repo repo --owner "$REPO_OWNER" --repo "$REPO_NAME" --json-out | jq -r '.default_branch // "main"')}"
-echo "$WORK_BRANCH" > /tmp/work_branch.txt
+echo "$WORK_BRANCH" > "/tmp/work_branch_${ISSUE_NUMBER}.txt"   # 按 Issue 隔离，防并发会话覆盖
 grape git status                                  # 确认在 feat/issue-{n}
 grape git config user.name  "$BOT_USERNAME"
 grape git config user.email "$BOT_USERNAME@noreply.git.com"
@@ -61,7 +61,12 @@ grape git push origin "feat/issue-$ISSUE_NUMBER"
 
 ### Step 7 · 建 PR + Issue 评论（必做）
 ```bash
-WORK_BRANCH="$(cat /tmp/work_branch.txt)"
+# （按 Issue 隔离的锚点文件读取；与 $GRAPE_WORK_BRANCH 注入值做一致性兜底校验，防错误 base 建 PR）
+WORK_BRANCH="$(cat "/tmp/work_branch_${ISSUE_NUMBER}.txt")"
+if [ -n "$GRAPE_WORK_BRANCH" ] && [ "$WORK_BRANCH" != "$GRAPE_WORK_BRANCH" ]; then
+  echo ">>> ⚠️ 基线不一致：锚点文件 /tmp/work_branch_${ISSUE_NUMBER}.txt=$WORK_BRANCH，\$GRAPE_WORK_BRANCH=$GRAPE_WORK_BRANCH——疑似锚点被覆盖，中止建 PR，请人工核对基线" >&2
+  exit 1
+fi
 grape git-repo pulls create --owner "$REPO_OWNER" --repo "$REPO_NAME" \
   --json '{
     "title": "feat: #'"$ISSUE_NUMBER"' {标题}",

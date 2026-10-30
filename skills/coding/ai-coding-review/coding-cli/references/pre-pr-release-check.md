@@ -77,7 +77,7 @@ internal-npm|internal-pypi' \
 | 内网 IP/内部域名 | 改占位（`127.0.0.1` / `example.com`）；若该文件本属 A 表（如部署脚本）→ 回 §1 拦截 |
 | 误报（如示例文档里的 `192.168.0.1` 说明文字） | 逐条人工判断，确认无泄露即可放行，PR body 注明 |
 
-> 注意：`$WORK_BRANCH` 从 `/tmp/work_branch.txt` 读取（runbook Step 0 落盘），不要凭印象写基线名。
+> 注意：`$WORK_BRANCH` 从 `/tmp/work_branch_${ISSUE_NUMBER}.txt`（runbook Step 0 落盘，按 Issue 隔离防并发覆盖）读取，不要凭印象写基线名。
 > 误报是正常的——grep 命中 ≠ 泄露，**逐条核验后下结论**，不要见命中就恐慌回滚。
 
 ## 3. 收尾核验（建 PR 前最后一遍）
