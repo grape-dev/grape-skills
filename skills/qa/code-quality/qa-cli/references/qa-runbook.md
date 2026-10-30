@@ -57,19 +57,19 @@ grape git-repo pulls files --owner "$REPO_OWNER" --repo "$REPO_NAME" --number "$
 grape git-repo pulls get --owner "$REPO_OWNER" --repo "$REPO_NAME" --number "$PR_NUMBER" --json-out             # PR 详情（head.sha）
 ```
 - 对每条既有评论：若问题已修复 → 标记 resolved（⚠️ 契约当前无 `pulls comments update`，先 `grape commands pulls` 确认；不存在则在汇总评论说明"已在当前 PR 修复"，不拼不存在命令）。
-- 新问题 → 行内评论：
+- 新问题 → 评论（⚠️ 契约仅支持 `body` 字段，**不支持** `commit_id`/`path`/`position` 行内定位字段，传入会报 `unknown request field(s)`）：
   ```bash
   grape git-repo pulls comments create --owner "$REPO_OWNER" --repo "$REPO_NAME" --number "$PR_NUMBER" \
-    --json '{"body":"[$AGENT_NAME] 🔴 Critical: 硬编码密钥，建议使用环境变量","commit_id":"'"$HEAD_SHA"'","path":"src/config.py","position":42}'
+    --json '{"body":"[$AGENT_NAME] 🔴 Critical(src/config.py:42)：硬编码密钥，建议使用环境变量"}'
   ```
-  - `commit_id` = PR 最新 head.sha；`path` = 文件路径；`position` = diff 行号。
+  - 行内定位暂不支持：问题位置以 `文件路径:行号` 前缀写进 body（如 `src/config.py:42`）。
 - 记录 Critical/Required 问题摘要供 A2A。
 
 ### Step 2 · Skill 审查（仅 PR 改 `skills/`）
-按 `references/skill-review-and-quality.md` 审查格式规范/完整性/引用路径/兼容性，发现问题按 Step 1 格式行内评论。
+按 `references/skill-review-and-quality.md` 审查格式规范/完整性/引用路径/兼容性，发现问题按 Step 1 格式评论（定位以 文件路径:行号 写进 body）。
 
 ### Step 3 · IaC 审查（仅 PR 含 IaC 文件）
-按表扫描：K8s（特权容器/hostPath/securityContext/runAsRoot）、Terraform（开放 bucket/ingress 0.0.0.0/0/硬编码凭据）、Dockerfile（FROM latest/ADD/root）、Helm（敏感默认/RBAC/拉取策略）。发现问题行内评论。
+按表扫描：K8s（特权容器/hostPath/securityContext/runAsRoot）、Terraform（开放 bucket/ingress 0.0.0.0/0/硬编码凭据）、Dockerfile（FROM latest/ADD/root）、Helm（敏感默认/RBAC/拉取策略）。发现问题按 Step 1 格式评论。
 
 ### Step 4 · 工作流审查（Agent Work Loop 五维：任务理解/受控执行/变更验证/可靠交付/经验沉淀）
 ```bash
@@ -183,7 +183,7 @@ grape feedback submit --category suggestion --feedback_kind skill_quality \
 grape tasks complete --json '{
   "result_text": "结论：PR #'"$PR_NUMBER"' 审查完成（配置检查通过 / 发现 X 项问题）。",
   "next_step": "done",
-  "actions": ["代码审查 + 工作流审查", "发布行内评论 + 汇总评论", "A2A 交办 coding Agent 修复", "Agent feedback 审视：{无建议 / 已提交 #xxx}"],
+  "actions": ["代码审查 + 工作流审查", "发布问题评论 + 汇总评论", "A2A 交办 coding Agent 修复", "Agent feedback 审视：{无建议 / 已提交 #xxx}"],
   "conclusion": "PR #'"$PR_NUMBER"' 审查结论：{通过 / 需修改}；发现问题 {n} 项；A2A 交办 coding",
   "artifacts": ["PR #'"$PR_NUMBER"' 审查评论（comment id=XXXXXX）", "A2A event seq=XXXX"],
   "issue_summary": "PR #'"$PR_NUMBER"' 审查完成 | 结论 {通过/需修改} | 发现 {n} 项 | A2A {已/未}交办"
