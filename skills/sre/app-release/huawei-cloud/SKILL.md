@@ -1,7 +1,6 @@
 ---
 name: huawei-cloud
-description: "HuaweiCloud DevKit插件工具，集成的华为云综合技能包 — 包含 ECS、VPC、OBS、CCE 等 22 个子技能"
-version: 1
+description: "华为云综合技能包 — 包含 ECS、VPC、OBS、CCE 等 22 个子技能。Use when managing any Huawei Cloud service (compute, network, storage, database, security). Triggers on: huawei cloud, 华为云, ECS, VPC, OBS, CCE, RDS, IAM, DEW, FunctionGraph, ModelArts, APIG, sandbox, hcloud, KooCLI."
 ---
 
 # 华为云技能包
@@ -86,3 +85,9 @@ read references/<技能名>/SKILL.md
 - Grape 平台部署应用 → 读 `references/grape-deploy/SKILL.md`
 
 每个子技能的 references/ 目录下包含该服务的详细操作文档和参数参考。
+
+## 安全声明
+
+- **删除操作确认**：所有删除操作（ECS 实例删除、OBS 桶删除、VPC 删除、安全组删除、RDS 实例删除、KMS 密钥删除等）在执行前必须向用户二次确认，经用户明确同意后方可执行。删除操作不可逆，务必谨慎。
+- **写操作确认**：所有写操作（创建、修改、更新资源，如创建 ECS 实例、修改安全组规则、更新 OBS 桶策略、创建 KMS 密钥等）在执行前必须向用户展示变更概要（涉及资源类型、操作区域、关键参数），获得用户确认后方可执行。
+- **凭据安全**：AK/SK、密码、token 等凭据不得写入文件、日志或评论；通过环境变量或 DEW/CSMS 运行时注入使用。

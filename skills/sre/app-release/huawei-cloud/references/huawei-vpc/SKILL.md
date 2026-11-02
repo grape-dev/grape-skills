@@ -39,8 +39,8 @@ Domain expertise for Huawei Cloud Virtual Private Cloud (VPC). Covers VPC/subnet
 | Create VPC | hcloud VPC CreateVpc --vpc.name=<name> --vpc.cidr=<cidr> | CIDR must not conflict with existing VPCs. Run `hcloud VPC ListVpcs` first |
 | Create subnet | hcloud VPC CreateSubnet --subnet.name=<name> --subnet.vpc_id=<id> --subnet.cidr=<cidr> --subnet.gateway_ip=<gw> --subnet.primary_dns=<dns1> --subnet.secondary_dns=<dns2> --subnet.availability_zone=<az> | Subnet CIDR must be a subset of the VPC CIDR. DNS addresses vary by region — see Critical Warnings for common values |
 | Update subnet | hcloud VPC UpdateSubnet --subnet_id=<id> --subnet.dnsList.1=<dns1> --subnet.dnsList.2=<dns2> | Fix DNS after creation. Restart ECS after updating DNS for cloud-init to pick up changes |
-| Security group | hcloud VPC CreateSecurityGroup --security_group.name=<name> | references/security-group.md |
-| SG rule | hcloud VPC CreateSecurityGroupRule --security_group_rule.security_group_id=<id> --security_group_rule.direction=<direction> --security_group_rule.protocol=<protocol> --security_group_rule.multiport=<port> --security_group_rule.remote_ip_prefix=<cidr> | references/security-group.md |
+| Security group | hcloud VPC CreateSecurityGroup --security_group.name=<name> | See Security Group Rules below |
+| SG rule | hcloud VPC CreateSecurityGroupRule --security_group_rule.security_group_id=<id> --security_group_rule.direction=<direction> --security_group_rule.protocol=<protocol> --security_group_rule.multiport=<port> --security_group_rule.remote_ip_prefix=<cidr> | See Security Group Rules below |
 | Create EIP | hcloud EIP CreatePublicip --publicip.type=<type> --bandwidth.size=<size> --bandwidth.share_type=<share-type> --bandwidth.name=<name> | Run `hcloud EIP CreatePublicip --help` to confirm valid type values per region |
 | Bind EIP to ECS | hcloud EIP AssociatePublicips --publicip_id=<id> --publicip.associate_instance_id=<port-id> --publicip.associate_instance_type=PORT | Get port ID from `hcloud ECS ListServersDetails --server_id=<id>` → `OS-EXT-IPS:port_id` |
 | Unbind EIP | hcloud EIP DisassociatePublicip --publicip_id=<id> | references/eip.md |
@@ -80,5 +80,197 @@ Domain expertise for Huawei Cloud Virtual Private Cloud (VPC). Covers VPC/subnet
 ## References
 
 - VPC Docs: https://support.huaweicloud.com/vpc/
-- Subnet guide: references/subnet.md
-- Security group: references/security-group.md
+
+---
+
+## VPC Subnet Guide
+
+## Prerequisite: VPC CIDR is Immutable
+
+VPC CIDR block cannot be changed after creation. Plan carefully.
+
+## KooCLI 7.x Nested Parameter Format
+
+VPC API uses nested prefix: `--vpc.name`, `--subnet.vpc_id`, `--subnet.name`. NOT `--name` or `--vpc_id`.
+
+```bash
+# CORRECT
+hcloud VPC CreateVpc --vpc.name=<name> --vpc.cidr=192.168.0.0/16
+
+hcloud VPC CreateSubnet \
+  --subnet.name=<name> \
+  --subnet.vpc_id=<vpc-id> \
+  --subnet.cidr=192.168.1.0/24 \
+  --subnet.gateway_ip=192.168.1.1 \
+  --subnet.availability_zone=<az>
+
+# WRONG — will fail with [USE_ERROR]
+hcloud VPC CreateVpc --name=xxx
+hcloud VPC CreateSubnet --vpc_id=xxx
+```
+
+## Key Constraints
+
+| Constraint | Detail |
+|-----------|--------|
+| Subnet bound to single AZ | Cross-AZ needs multiple subnets. AZ code format: `cn-south-1a` |
+| CIDR must not overlap | Cannot overlap with other subnets in same VPC |
+| Gateway IP auto-assigned | Default is first IP in CIDR range (e.g., 192.168.1.1 for /24) |
+| 5 IPs reserved per subnet | First 4 + broadcast reserved by platform |
+
+## Common Errors
+
+| Error | Root Cause -> Fix |
+|-------|-------------------|
+| `[USE_ERROR]不正确的参数:name` | Missing nested prefix. Use `--vpc.name=` or `--subnet.name=` |
+| CIDR overlap | Subnet CIDR must be within VPC CIDR and not overlap others |
+| AZ not found | Use `hcloud ECS NovaListAvailabilityZones --cli-region=<r>` to list valid AZ codes |
+
+## CIDR Planning Reference
+
+| Environment | VPC CIDR | Subnet CIDR |
+|------------|----------|-------------|
+| Dev | 192.168.0.0/16 | 192.168.1.0/24 |
+| Staging | 10.0.0.0/16 | 10.0.1.0/24 |
+| Production | 172.16.0.0/16 | 172.16.1.0/24 (public) + 172.16.2.0/24 (private) |
+
+---
+
+## VPC Network Management Reference
+
+## DNS Addresses by Region
+
+Subnets without DNS configuration will fail cloud-init. Use these DNS addresses:
+
+| Region | Primary DNS | Secondary DNS |
+|--------|------------|---------------|
+| cn-north-1 | 100.125.1.250 | 100.125.129.250 |
+| cn-north-4 | 100.125.1.250 | 100.125.129.250 |
+| cn-east-3 | 100.125.1.250 | 100.125.129.250 |
+| cn-south-1 | 100.125.1.250 | 100.125.129.250 |
+| ap-southeast-3 | 100.125.1.250 | 100.125.129.250 |
+
+**Subnet create with DNS**:
+```bash
+hcloud VPC CreateSubnet \
+  --subnet.name=<name> \
+  --subnet.vpc_id=<id> \
+  --subnet.cidr=10.50.1.0/24 \
+  --subnet.gateway_ip=10.50.1.1 \
+  --subnet.availability_zone=<az> \
+  --subnet.dnsList.1=100.125.1.250 \
+  --subnet.dnsList.2=100.125.129.250
+```
+
+## Nested Prefix Summary
+
+KooCLI 7.x VPC API requires nested prefixes:
+
+| Resource | Create Param Prefix | Example |
+|----------|---------------------|---------|
+| VPC | `--vpc.` | `--vpc.name=my-vpc --vpc.cidr=192.168.0.0/16` |
+| Subnet | `--subnet.` | `--subnet.name=web --subnet.vpc_id=<id> --subnet.cidr=192.168.1.0/24` |
+| Security Group | `--security_group.` | `--security_group.name=sg-web` |
+| SG Rule | `--security_group_rule.` | `--security_group_rule.direction=ingress` |
+
+## EIP Management
+
+```bash
+# Create EIP (pay-per-use)
+hcloud EIP CreatePublicip --publicip.type=<type> \
+  --bandwidth.size=<size> --bandwidth.share_type=<share-type> --bandwidth.name=<name>
+
+# Bind to ECS (PORT type, not ECS)
+hcloud EIP AssociatePublicips --publicip_id=<id> \
+  --publicip.associate_instance_id=<port-id> --publicip.associate_instance_type=PORT
+
+# Unbind
+hcloud EIP DisassociatePublicip --publicip_id=<id>
+
+# List
+hcloud EIP ListPublicips
+
+# Delete (unbind first)
+hcloud EIP DeletePublicip --publicip_id=<id>
+```
+
+> EIP bills even when not bound. Release unused EIPs.
+
+## Security Group Quick Reference
+
+```bash
+# Create SG (no vpc_id needed)
+hcloud VPC CreateSecurityGroup --security_group.name=<name>
+
+# Add SSH rule
+hcloud VPC CreateSecurityGroupRule \
+  --security_group_rule.security_group_id=<sg-id> \
+  --security_group_rule.direction=<direction> \
+  --security_group_rule.protocol=<protocol> \
+  --security_group_rule.multiport=<port> \
+  --security_group_rule.remote_ip_prefix=<cidr>
+```
+
+> SG is stateful — return traffic auto-allowed. Network ACL is stateless — need both directions.
+
+---
+
+## Security Group Rules
+
+## Security Group is NOT bound to VPC
+
+VPC v3 API `CreateSecurityGroup` does NOT accept a `vpc_id` parameter. Security groups are region-level resources, not VPC-bound. They work across any VPC in the same region.
+
+```bash
+# CORRECT — no vpc_id needed
+hcloud VPC CreateSecurityGroup --security_group.name=<name>
+
+# WRONG
+hcloud VPC CreateSecurityGroup --security_group.vpc_id=<vpc-id>
+```
+
+## KooCLI 7.x Nested Parameter Format
+
+Security group params use `--security_group.` prefix. Rules use `--security_group_rule.` prefix.
+
+## Create Security Group Rule
+
+Complete example with nested prefix:
+```bash
+hcloud VPC CreateSecurityGroupRule \
+  --security_group_rule.security_group_id=<sg-id> \
+  --security_group_rule.direction=<direction> \
+  --security_group_rule.protocol=<protocol> \
+  --security_group_rule.multiport=<port> \
+  --security_group_rule.remote_ip_prefix=<cidr>
+```
+
+> Always run `hcloud VPC CreateSecurityGroupRule --help` to verify param names.
+
+## Stateful vs Stateless
+
+| Feature | Security Group | Network ACL |
+|---------|---------------|-------------|
+| Stateful? | Yes — return traffic auto-allowed | No — must allow both directions |
+| Applied to | ECS instance NIC | Subnet |
+| Rules | Allow only | Allow and Deny |
+| Default | Deny all inbound, allow all outbound | Allow all |
+
+## Common Rules Reference
+
+| Direction | Protocol | Port | Source | Purpose |
+|-----------|----------|------|--------|---------|
+| Ingress | TCP | 22 | <office-ip>/32 | SSH |
+| Ingress | TCP | 80 | 0.0.0.0/0 | HTTP |
+| Ingress | TCP | 443 | 0.0.0.0/0 | HTTPS |
+| Ingress | TCP | 3306 | <sg-app-id> | MySQL from app |
+| Ingress | TCP | 6379 | <sg-app-id> | Redis from app |
+| Egress | ALL | ALL | 0.0.0.0/0 | Outbound default |
+
+## Common Errors
+
+| Error | Root Cause -> Fix |
+|-------|-------------------|
+| Cannot SSH | Default SG denies all inbound. Add port 22 rule |
+| Rule not effective | SG assigned to wrong instance. Verify NIC attachment |
+| `[USE_ERROR]不正确的参数:vpc_id` | Security groups don't need vpc_id. Remove it |
