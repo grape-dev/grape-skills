@@ -11,7 +11,7 @@ Read the [README](README.md) first for the full taxonomy, registration rules, an
 
 1. Fork the repository and create a feature branch: `feat/xxx`, `fix/xxx`, `docs/xxx`, `chore/xxx`.
 2. Make your changes, following the rules below.
-3. Verify locally (validate JSON, check links), then submit a PR back to `main`.
+3. Verify locally (validate JSON, check links, run the grape CLI doc drift check), then submit a PR back to `main`.
 
 ## Adding or Modifying a Skill
 
@@ -28,6 +28,26 @@ A skill lives at `skills/<agent_type>/<sub_scene>/<skill>/`:
 - Pick a correct `agent_type` (`vod/issue/coding/qa/sre/chat`) and `sub_scene`; if none fits, confirm with maintainers before creating a new `sub_scene`.
 - **Register the skill** in `skill-description.json`; the `path` must match the actual three-level directory.
 - Skills that interact with the Grape platform (GitCode / Issue / Task / Skills / A2A) **must use the `grape` CLI** — never `curl` platform APIs directly, and never commit tokens.
+
+## Grape CLI Doc Drift Check (required)
+
+`grape ...` command examples in runbooks / reference docs must match the actual CLI contract (command exists + options valid). **Any PR touching `skills/**/references/*.md` or grape command examples must pass the check locally before merge** (non-zero exit blocks CI):
+
+```bash
+# 1) Regular check: drift list + non-zero exit (CI blocking mode)
+python3 scripts/check_grape_cli_drift.py
+
+# 2) Report-only mode (inventory of known historical drift)
+python3 scripts/check_grape_cli_drift.py --report-only
+
+# 3) After a grape CLI contract upgrade (or `grape refresh`): regenerate the snapshot and re-run
+python3 scripts/check_grape_cli_drift.py --regen
+```
+
+- Contract snapshot: `tools/contract/grape_cli_contract.json` (collected from `grape commands` + per-command `--help`; no token required).
+- Report format: `file:line: [kind] message` — kinds: unknown-command / unknown-option / missing-value / unexpected-arg / unknown-body-field.
+- Fix by aligning docs to the current contract (e.g. `issues list` uses `--status` not `--state`; `feedback submit` takes a `--json` body, not independent params). If the contract genuinely evolved, regenerate the snapshot first and explain it in the PR.
+- Smoke baseline: `python3 -m unittest discover -s scripts/tests -v` (includes the #154/#157 historical drift detection assertions).
 
 ## Adding or Modifying a Scene
 

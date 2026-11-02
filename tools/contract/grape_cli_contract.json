@@ -1,0 +1,2110 @@
+{
+  "cli_version": "grape 0.3.3",
+  "generated_at": "2026-10-30T10:01:34+00:00",
+  "source": "grape commands + <cmd> --help (local executable surface)",
+  "builtin_passthrough": {
+    "commands": "local utility: list/filter contract commands (trailing args = pattern)",
+    "refresh": "local utility: force re-fetch contract (no args)",
+    "git": "local passthrough: any native git command (args unchecked)"
+  },
+  "global_options": {
+    "--token": "value",
+    "--grape-api-token": "value",
+    "--grape_api_token": "value",
+    "--base-url": "value",
+    "--timeout": "value",
+    "-v": "flag",
+    "--version": "flag",
+    "-h": "flag",
+    "--help": "flag"
+  },
+  "commands": {
+    "a2a handoff": {
+      "options": {
+        "--json": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "yes",
+      "body_fields": [
+        {
+          "name": "agent",
+          "required": false
+        },
+        {
+          "name": "payload",
+          "required": false
+        }
+      ]
+    },
+    "dashboard ops a2a health": {
+      "options": {
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "dashboard ops error log sources": {
+      "options": {
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "dashboard ops error logs": {
+      "options": {
+        "--limit": {
+          "value": true
+        },
+        "--level": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--user_id": {
+          "value": true
+        },
+        "--source": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "dashboard ops overview": {
+      "options": {
+        "--repo": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "dashboard ops probe now": {
+      "options": {
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "dashboard ops timeline": {
+      "options": {
+        "--repo": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "dashboard repo": {
+      "options": {
+        "--owner": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "events detail": {
+      "options": {
+        "--seq": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "events list": {
+      "options": {
+        "--owner": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--page": {
+          "value": true
+        },
+        "--page_size": {
+          "value": true
+        },
+        "--status": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "feedback submit": {
+      "options": {
+        "--json": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "yes",
+      "body_fields": [
+        {
+          "name": "attachment_name",
+          "required": false
+        },
+        {
+          "name": "attachment_url",
+          "required": false
+        },
+        {
+          "name": "category",
+          "required": true
+        },
+        {
+          "name": "description",
+          "required": true
+        },
+        {
+          "name": "event_seq",
+          "required": false
+        },
+        {
+          "name": "feedback_kind",
+          "required": false
+        },
+        {
+          "name": "page_url",
+          "required": false
+        },
+        {
+          "name": "repo_key",
+          "required": false
+        },
+        {
+          "name": "title",
+          "required": true
+        }
+      ]
+    },
+    "git-repo branches": {
+      "options": {
+        "--owner": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--per_page": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "git-repo commits": {
+      "options": {
+        "--owner": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--per_page": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "git-repo contents": {
+      "options": {
+        "--owner": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--path": {
+          "value": true
+        },
+        "--ref": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "--raw": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "git-repo issues close": {
+      "options": {
+        "--owner": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--number": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "git-repo issues comments create": {
+      "options": {
+        "--owner": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--number": {
+          "value": true
+        },
+        "--json": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "yes",
+      "body_fields": [
+        {
+          "name": "body",
+          "required": true
+        }
+      ]
+    },
+    "git-repo issues comments list": {
+      "options": {
+        "--owner": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--number": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "git-repo issues create": {
+      "options": {
+        "--owner": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--json": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "yes",
+      "body_fields": [
+        {
+          "name": "assignee",
+          "required": false
+        },
+        {
+          "name": "body",
+          "required": false
+        },
+        {
+          "name": "title",
+          "required": true
+        }
+      ]
+    },
+    "git-repo issues get": {
+      "options": {
+        "--owner": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--number": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "git-repo issues list": {
+      "options": {
+        "--owner": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--state": {
+          "value": true
+        },
+        "--page": {
+          "value": true
+        },
+        "--per_page": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "git-repo issues update": {
+      "options": {
+        "--owner": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--number": {
+          "value": true
+        },
+        "--json": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "yes",
+      "body_fields": [
+        {
+          "name": "assignee",
+          "required": false
+        },
+        {
+          "name": "body",
+          "required": false
+        },
+        {
+          "name": "labels",
+          "required": false
+        },
+        {
+          "name": "milestone_id",
+          "required": false
+        },
+        {
+          "name": "state",
+          "required": false
+        }
+      ]
+    },
+    "git-repo labels create": {
+      "options": {
+        "--owner": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--json": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "yes",
+      "body_fields": [
+        {
+          "name": "color",
+          "required": false
+        },
+        {
+          "name": "name",
+          "required": true
+        }
+      ]
+    },
+    "git-repo labels list": {
+      "options": {
+        "--owner": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "git-repo milestones": {
+      "options": {
+        "--owner": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--state": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "git-repo pulls comments create": {
+      "options": {
+        "--owner": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--number": {
+          "value": true
+        },
+        "--json": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "yes",
+      "body_fields": [
+        {
+          "name": "body",
+          "required": true
+        }
+      ]
+    },
+    "git-repo pulls comments list": {
+      "options": {
+        "--owner": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--number": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "git-repo pulls create": {
+      "options": {
+        "--owner": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--json": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "yes",
+      "body_fields": [
+        {
+          "name": "auto_close_issues",
+          "required": false
+        },
+        {
+          "name": "base",
+          "required": false
+        },
+        {
+          "name": "body",
+          "required": false
+        },
+        {
+          "name": "head",
+          "required": false
+        },
+        {
+          "name": "related_issue_nums",
+          "required": false
+        },
+        {
+          "name": "title",
+          "required": false
+        }
+      ]
+    },
+    "git-repo pulls files": {
+      "options": {
+        "--owner": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--number": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "git-repo pulls get": {
+      "options": {
+        "--owner": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--number": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "git-repo pulls list": {
+      "options": {
+        "--owner": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--state": {
+          "value": true
+        },
+        "--page": {
+          "value": true
+        },
+        "--per_page": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "git-repo pulls merge": {
+      "options": {
+        "--owner": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--number": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "git-repo pulls update": {
+      "options": {
+        "--owner": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--number": {
+          "value": true
+        },
+        "--json": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "yes",
+      "body_fields": [
+        {
+          "name": "body",
+          "required": false
+        },
+        {
+          "name": "labels",
+          "required": false
+        },
+        {
+          "name": "title",
+          "required": false
+        }
+      ]
+    },
+    "git-repo repo": {
+      "options": {
+        "--owner": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "git-repo tree": {
+      "options": {
+        "--owner": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--ref": {
+          "value": true
+        },
+        "--depth": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "grape auth transfer context": {
+      "options": {
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "issues awaiting-input": {
+      "options": {
+        "--issue_id": {
+          "value": true
+        },
+        "--json": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "yes",
+      "body_fields": [
+        {
+          "name": "questions",
+          "required": false
+        },
+        {
+          "name": "reason",
+          "required": false
+        }
+      ]
+    },
+    "issues create": {
+      "options": {
+        "--owner": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--json": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "yes",
+      "body_fields": []
+    },
+    "issues detail": {
+      "options": {
+        "--owner": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--number": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "issues events": {
+      "options": {
+        "--owner": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--number": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "issues list": {
+      "options": {
+        "--owner": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--status": {
+          "value": true
+        },
+        "--sort_order": {
+          "value": true
+        },
+        "--mode": {
+          "value": true
+        },
+        "--assignees": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "issues mine": {
+      "options": {
+        "--status": {
+          "value": true
+        },
+        "--repo_key": {
+          "value": true
+        },
+        "--sort_order": {
+          "value": true
+        },
+        "--mode": {
+          "value": true
+        },
+        "--created_by_me": {
+          "value": true
+        },
+        "--assignees": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "issues pending-review": {
+      "options": {
+        "--issue_id": {
+          "value": true
+        },
+        "--json": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "yes",
+      "body_fields": [
+        {
+          "name": "references",
+          "required": false
+        },
+        {
+          "name": "review_points",
+          "required": false
+        }
+      ]
+    },
+    "issues pipeline": {
+      "options": {
+        "--owner": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--number": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "issues review-pass": {
+      "options": {
+        "--issue_id": {
+          "value": true
+        },
+        "--json": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "yes",
+      "body_fields": [
+        {
+          "name": "evidence",
+          "required": false
+        },
+        {
+          "name": "target",
+          "required": false
+        }
+      ]
+    },
+    "issues review-reject": {
+      "options": {
+        "--issue_id": {
+          "value": true
+        },
+        "--json": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "yes",
+      "body_fields": [
+        {
+          "name": "reason",
+          "required": false
+        },
+        {
+          "name": "target",
+          "required": false
+        }
+      ]
+    },
+    "knowledge detail": {
+      "options": {
+        "--knowledge_id": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "knowledge list": {
+      "options": {
+        "--repo": {
+          "value": true
+        },
+        "--source": {
+          "value": true
+        },
+        "--page": {
+          "value": true
+        },
+        "--page_size": {
+          "value": true
+        },
+        "--sort": {
+          "value": true
+        },
+        "--q": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "knowledge stats": {
+      "options": {
+        "--repo": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "obs alert rule notify": {
+      "options": {
+        "--rule_id": {
+          "value": true
+        },
+        "--channels": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "obs alert rule threshold": {
+      "options": {
+        "--rule_id": {
+          "value": true
+        },
+        "--threshold": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "obs alert rule toggle": {
+      "options": {
+        "--rule_id": {
+          "value": true
+        },
+        "--enabled": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "obs alert silence": {
+      "options": {
+        "--event_id": {
+          "value": true
+        },
+        "--minutes": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "obs alert test notify": {
+      "options": {
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "obs alerts": {
+      "options": {
+        "--status": {
+          "value": true
+        },
+        "--limit": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "obs events": {
+      "options": {
+        "--sources": {
+          "value": true
+        },
+        "--state": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--limit": {
+          "value": true
+        },
+        "--q": {
+          "value": true
+        },
+        "--before": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "obs logs": {
+      "options": {
+        "--level": {
+          "value": true
+        },
+        "--source": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--task_id": {
+          "value": true
+        },
+        "--trace_id": {
+          "value": true
+        },
+        "--q": {
+          "value": true
+        },
+        "--since": {
+          "value": true
+        },
+        "--until": {
+          "value": true
+        },
+        "--limit": {
+          "value": true
+        },
+        "--offset": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "obs metrics series": {
+      "options": {
+        "--metric": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--hours": {
+          "value": true
+        },
+        "--resolution": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "obs overview": {
+      "options": {
+        "--repo": {
+          "value": true
+        },
+        "--range": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "obs runtime history": {
+      "options": {
+        "--range": {
+          "value": true
+        },
+        "--runtime_id": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "obs slo detail": {
+      "options": {
+        "--slo_id": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "obs slo list": {
+      "options": {
+        "--repo": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "obs tokens engines": {
+      "options": {
+        "--range": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "obs tokens issue stages": {
+      "options": {
+        "--issue_id": {
+          "value": true
+        },
+        "--range": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "obs tokens stages": {
+      "options": {
+        "--range": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "obs tokens tasks": {
+      "options": {
+        "--range": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--limit": {
+          "value": true
+        },
+        "--run_kind": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "obs trace": {
+      "options": {
+        "--trace": {
+          "value": true
+        },
+        "--with_steps": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "project template create": {
+      "options": {
+        "--json": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "yes",
+      "body_fields": [
+        {
+          "name": "provider",
+          "required": false
+        },
+        {
+          "name": "repo_name",
+          "required": false
+        },
+        {
+          "name": "template_id",
+          "required": true
+        }
+      ]
+    },
+    "repos git credential": {
+      "options": {
+        "--owner": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "repos managed": {
+      "options": {
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "repos member": {
+      "options": {
+        "--provider": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "repos project info": {
+      "options": {
+        "--owner": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "repos sync": {
+      "options": {
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "repos workspace": {
+      "options": {
+        "--owner": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "runtime engine onboarding": {
+      "options": {
+        "--repo": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "scenes detail": {
+      "options": {
+        "--scene_id": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "settings agent runtime detail": {
+      "options": {
+        "--rid": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "settings agent runtime health reset": {
+      "options": {
+        "--rid": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "settings agent runtimes": {
+      "options": {
+        "--page": {
+          "value": true
+        },
+        "--page_size": {
+          "value": true
+        },
+        "--scope": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--range": {
+          "value": true
+        },
+        "--q": {
+          "value": true
+        },
+        "--type": {
+          "value": true
+        },
+        "--scene": {
+          "value": true
+        },
+        "--tag": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "settings runtime credential create": {
+      "options": {
+        "--json": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "yes",
+      "body_fields": [
+        {
+          "name": "name",
+          "required": true
+        },
+        {
+          "name": "repo_key",
+          "required": false
+        },
+        {
+          "name": "scope",
+          "required": false
+        }
+      ]
+    },
+    "settings runtime credential scope": {
+      "options": {
+        "--cid": {
+          "value": true
+        },
+        "--json": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "yes",
+      "body_fields": []
+    },
+    "settings runtime credentials": {
+      "options": {
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "settings runtime devices": {
+      "options": {
+        "--page": {
+          "value": true
+        },
+        "--page_size": {
+          "value": true
+        },
+        "--scope": {
+          "value": true
+        },
+        "--type": {
+          "value": true
+        },
+        "--q": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--range": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "skills detail": {
+      "options": {
+        "--skill_id": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "skills list": {
+      "options": {
+        "--repo": {
+          "value": true
+        },
+        "--scope": {
+          "value": true
+        },
+        "--agent_type": {
+          "value": true
+        },
+        "--category_id": {
+          "value": true
+        },
+        "--q": {
+          "value": true
+        },
+        "--sort": {
+          "value": true
+        },
+        "--page": {
+          "value": true
+        },
+        "--page_size": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "skills package sub get": {
+      "options": {
+        "--pkg_id": {
+          "value": true
+        },
+        "--sub_name": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "skills sub get": {
+      "options": {
+        "--skill_id": {
+          "value": true
+        },
+        "--sub_name": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "skills sub list": {
+      "options": {
+        "--skill_id": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "skills upload": {
+      "options": {
+        "--file": {
+          "value": true
+        },
+        "--agent_type": {
+          "value": true
+        },
+        "--category_id": {
+          "value": true
+        },
+        "--repo": {
+          "value": true
+        },
+        "--scope": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "yes",
+      "body_fields": [
+        {
+          "name": "agent_type",
+          "required": false
+        },
+        {
+          "name": "category_id",
+          "required": false
+        },
+        {
+          "name": "file",
+          "required": true
+        },
+        {
+          "name": "repo",
+          "required": false
+        },
+        {
+          "name": "scope",
+          "required": false
+        }
+      ]
+    },
+    "tasks complete": {
+      "options": {
+        "--json": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "yes",
+      "body_fields": [
+        {
+          "name": "actions",
+          "required": false
+        },
+        {
+          "name": "artifacts",
+          "required": false
+        },
+        {
+          "name": "conclusion",
+          "required": false
+        },
+        {
+          "name": "issue_summary",
+          "required": false
+        },
+        {
+          "name": "next_step",
+          "required": false
+        },
+        {
+          "name": "result_text",
+          "required": false
+        },
+        {
+          "name": "task_id",
+          "required": false
+        }
+      ]
+    },
+    "tasks current": {
+      "options": {
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "no",
+      "body_fields": []
+    },
+    "tasks notify": {
+      "options": {
+        "--json": {
+          "value": true
+        },
+        "--json-out": {
+          "value": false
+        },
+        "-h": {
+          "value": false
+        }
+      },
+      "body": "yes",
+      "body_fields": [
+        {
+          "name": "assignee",
+          "required": false
+        },
+        {
+          "name": "issue_number",
+          "required": false
+        },
+        {
+          "name": "repo_key",
+          "required": false
+        },
+        {
+          "name": "task_description",
+          "required": false
+        }
+      ]
+    }
+  }
+}
