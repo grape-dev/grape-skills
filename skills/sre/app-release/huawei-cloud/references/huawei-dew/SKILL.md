@@ -93,5 +93,61 @@ hcloud CSMS DownloadSecret --secret_name=<name>
 ## References
 
 - DEW Docs: https://support.huaweicloud.com/dew/
-- CSMS usage: references/csms-usage.md
-- KMS usage: references/kms-usage.md
+
+---
+
+## CSMS Usage Guide
+
+## Create Secret
+hcloud CSMS CreateSecret --secret_name=prod-db-password --secret_string='{"password":"CHANGE_ME"}'
+
+## List Secrets (metadata only)
+hcloud CSMS ListSecrets
+
+## Describe Secret
+hcloud CSMS DescribeSecret --secret_name=prod-db-password
+
+## List Versions
+hcloud CSMS ListSecretVersions --secret_name=prod-db-password
+
+## Runtime Injection (Terraform)
+data "huaweicloud_csms_secret" "db" {
+  secret_name = "prod-db-password"
+}
+Use: data.huaweicloud_csms_secret.db.secret_string
+
+## Rotation
+- Enable auto-rotation: hcloud CSMS EnableSecretRotation --secret_name=<name> --rotation_interval=30
+- Rotation function ARN: provide Lambda to generate new secret value
+
+## Policy Rules
+- hcloud CSMS DownloadSecret -> BLOCKED (use runtime injection)
+- hcloud CSMS ShowSecretVersion -> BLOCKED
+- hcloud CSMS ListSecrets -> ALLOWED (metadata only)
+- hcloud CSMS DescribeSecret -> ALLOWED (metadata only)
+
+---
+
+## KMS Usage Guide
+
+## Create Key
+hcloud KMS CreateKey --key_alias=app-encryption-key --key_description="Application data encryption"
+
+## List Keys (metadata only)
+hcloud KMS ListKeys
+
+## Encrypt (offline preferred)
+hcloud KMS EncryptData --key_id=<key-id> --plaintext=<base64-data>
+
+## Decrypt (BLOCKED - use runtime)
+DO NOT use hcloud KMS DecryptData directly.
+Use SDK with KMS client in application runtime.
+
+## Key Rotation
+- Enable: hcloud KMS EnableKeyRotation --key_id=<key-id>
+- Rotation period: 365 days (default)
+
+## Key Deletion
+- Schedule: hcloud KMS ScheduleKeyDeletion --key_id=<key-id> --pending_days=7
+- Cancel during pending window: hcloud KMS CancelKeyDeletion --key_id=<key-id>
+- WARNING: After deletion window passes, data encrypted with this key is UNRECOVERABLE
