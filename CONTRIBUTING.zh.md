@@ -11,7 +11,7 @@
 
 1. Fork 本仓库并创建特性分支：`feat/xxx`、`fix/xxx`、`docs/xxx`、`chore/xxx`。
 2. 按照下述规则进行修改。
-3. 本地验证（JSON 合法性、节点引用完整性）后，向 `main` 提交 PR。
+3. 本地验证（JSON 合法性、节点引用完整性、grape CLI 文档漂移校验）后，向 `main` 提交 PR。
 
 ## 新增 / 修改技能
 
@@ -28,6 +28,26 @@
 - 选择正确的 `agent_type`（`vod/issue/coding/qa/sre/chat`）与 `sub_scene`；若无合适子场景，先与维护者确认再新建。
 - **在 `skill-description.json` 中注册技能**，且 `path` 必须与实际三层目录一致。
 - 涉及 Grape 平台交互（GitCode / Issue / 任务 / Skills / A2A）的技能**必须使用 `grape` CLI**，禁止直接 `curl` 平台 API，禁止提交 token。
+
+## grape CLI 文档漂移校验（必跑）
+
+技能 runbook / 参考文档中的 `grape ...` 命令示例必须与 CLI 实际契约一致（命令存在 + 选项合法）。**修改任何 `skills/**/references/*.md` 或涉及 grape 命令示例的 PR，合入前必须本地跑通校验**（合入/发布流程以非零退出强阻断）：
+
+```bash
+# 1) 常规校验：差异清单 + 非零退出（CI 阻断模式）
+python3 scripts/check_grape_cli_drift.py
+
+# 2) 只看报告不阻断（已知历史漂移盘点）
+python3 scripts/check_grape_cli_drift.py --report-only
+
+# 3) grape CLI 契约升级后（或 `grape refresh` 之后）刷新快照并重跑
+python3 scripts/check_grape_cli_drift.py --regen
+```
+
+- 契约快照：`tools/contract/grape_cli_contract.json`（由 `grape commands` + 逐命令 `--help` 采集；无 token 依赖）。
+- 报告格式：`文件:行号: [类型] 说明`，类型含 unknown-command / unknown-option / missing-value / unexpected-arg / unknown-body-field。
+- 修复方式：改文档对齐当前契约（如 `issues list` 用 `--status` 而非 `--state`、`feedback submit` 用 `--json` 请求体而非独立参数）；若确因契约演进，先 `--regen` 更新快照并在 PR 说明。
+- 冒烟基线：`python3 -m unittest discover -s scripts/tests -v`（含 #154/#157 历史漂移检出断言）。
 
 ## 新增 / 修改场景
 
