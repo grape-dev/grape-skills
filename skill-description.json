@@ -467,6 +467,20 @@
     "path": "coding/content-generation/novel-to-manga",
     "description": "把小说整理成可生产、可断点续跑、角色和场景一致、分镜有少年漫节奏的漫画工程：小说拆解 → 设定图 → 章节分镜 → 逐页漫画 → PDF 成书"
   },
+  "nine-grid-storyboard": {
+    "name": "九宫格分镜",
+    "agent_type": "coding",
+    "sub_scene": "content-generation",
+    "path": "coding/content-generation/nine-grid-storyboard",
+    "description": "把参考图、剧本片段或故事拍点变成可直接提交图生视频的九宫格分镜工作包：一张 3×3 分镜关键帧图 + 一条完整视频提示词，支持产品演示、短剧、漫画剧、物体动画和生活方式片段"
+  },
+  "narrated-explainer-video": {
+    "name": "口播科普动画",
+    "agent_type": "coding",
+    "sub_scene": "content-generation",
+    "path": "coding/content-generation/narrated-explainer-video",
+    "description": "根据口播内容和素材设计或改进口播科普动画：选题→稿子→旁白与字幕→分镜→可编辑动画→排版与同步→导出成片，适用于知识讲解、原理演示、产品介绍与观点评论"
+  },
   "plugin-creator": {
     "name": "插件封装生成器",
     "agent_type": "coding",
@@ -486,5 +500,6 @@
     "agent_type": "sre",
     "sub_scene": "app-release",
     "path": "sre/app-release/plugin-publish",
-    "description": "插件上架发布（plugin-dev 场景 SRE 节点）：QA 门控确认（无 ✅ 报告不发布）→ 上架材料组织（plugin.json + SKILL.md + CHANGELOG + semver 版本纪律）→ ZIP 打包 + 凭据明文零容忍复扫 → 上架/登记（市场线上通道待 #1089/#1090，先材料就绪边界）→ 版本管理（semver、主版本不兼容拒绝原地升级）→ 官方认证位申请（D5 双轨，人工审核）→ 下架流程"  }
+    "description": "插件上架发布（plugin-dev 场景 SRE 节点）：QA 门控确认（无 ✅ 报告不发布）→ 上架材料组织（plugin.json + SKILL.md + CHANGELOG + semver 版本纪律）→ ZIP 打包 + 凭据明文零容忍复扫 → 上架/登记（市场线上通道待 #1089/#1090，先材料就绪边界）→ 版本管理（semver、主版本不兼容拒绝原地升级）→ 官方认证位申请（D5 双轨，人工审核）→ 下架流程"
+  }
 }
