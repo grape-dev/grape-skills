@@ -459,5 +459,26 @@
     "sub_scene": "app-release",
     "path": "sre/app-release/huawei-cloud-devbridge-deploy",
     "description": "DevBridge 统一部署（自动路由）：Route A（jobenv 环境）agent 运行环境预装 DevBridge tunnel skill 时本机直部，WebUI API 认证；Route B（本地环境）走华为云沙箱 MCP 工具，仅用 AK/SK STS 凭据。全流程：clone 仓库、识别项目类型（Flask/Node.js/静态）、装依赖、起服务、建隧道、返回公网 URL。"
+  },
+  "plugin-creator": {
+    "name": "插件封装生成器",
+    "agent_type": "coding",
+    "sub_scene": "scaffolding",
+    "path": "coding/scaffolding/plugin-creator",
+    "description": "插件封装生成器（plugin-dev 场景 Coding 节点）：按产品接入 Spec 实现——①能力面分析（扫描 OpenAPI/CLI/MCP 面，读写分级）→②安全命令集生成（只读优先、exec 白名单、凭据注入位声明）→③封装 manifest（plugin.json adapters[] + credential spec + commands + compat.engines + SKILL.md）→免凭据自测→创建 PR→A2A 交棒 plugin-tester 测试"
+  },
+  "plugin-tester": {
+    "name": "插件测试与契约校验",
+    "agent_type": "qa",
+    "sub_scene": "auto-testing",
+    "path": "qa/auto-testing/plugin-tester",
+    "description": "插件功能测试与契约校验（plugin-dev 场景 QA 节点）：L0 静态校验（manifest/结构/frontmatter 一致，一票否决）→ 契约校验（commands↔adapters 引用一致、credentials 无明文、permissions 域覆盖、compat.engines 形态口径）→ 免凭据自检（方法名探测/401 分层）→ 引擎路由实测（双引擎抽样）→ 凭据缺失/过期引导降级 → 报告（✅/🔴+规则编号）→ 通过 A2A sre plugin-publish / 失败打回 coding。只读不写"
+  },
+  "plugin-publish": {
+    "name": "插件上架发布",
+    "agent_type": "sre",
+    "sub_scene": "app-release",
+    "path": "sre/app-release/plugin-publish",
+    "description": "插件上架发布（plugin-dev 场景 SRE 节点）：QA 门控确认（无 ✅ 报告不发布）→ 上架材料组织（plugin.json + SKILL.md + CHANGELOG + semver 版本纪律）→ ZIP 打包 + 凭据明文零容忍复扫 → 上架/登记（市场线上通道待 #1089/#1090，先材料就绪边界）→ 版本管理（semver、主版本不兼容拒绝原地升级）→ 官方认证位申请（D5 双轨，人工审核）→ 下架流程"
   }
 }
