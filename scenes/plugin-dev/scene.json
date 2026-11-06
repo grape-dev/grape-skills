@@ -1,0 +1,58 @@
+{
+  "name": "plugin-dev",
+  "version": "1.0.0",
+  "display_name": "插件开发流水线",
+  "description": "插件市场开发流水线（总纲 #1078 · D1）：从一份产品接入需求（OpenAPI/CLI/MCP）出发，产出可上架插件。五节点对标 huawei-skill：vod → issue → coding(plugin-creator) → qa(plugin-tester) → sre(plugin-publish) → done。",
+  "category": "skill-dev",
+  "recommended_template": "hello-skill",
+  "onboarding": "repo-onboarding",
+  "tags": [
+    "plugin",
+    "plugin-market",
+    "openapi",
+    "skill-dev"
+  ],
+  "author": "grape-team",
+  "nodes": [
+    {
+      "id": "vod",
+      "tag": "vod",
+      "skill": "vod-cli",
+      "mode": "emit",
+      "next": "issue",
+      "handoff": "a2a"
+    },
+    {
+      "id": "issue",
+      "tag": "issue",
+      "skill": "issue-cli",
+      "mode": "emit",
+      "next": "coding",
+      "handoff": "a2a"
+    },
+    {
+      "id": "coding",
+      "tag": "coding",
+      "skill": "plugin-creator",
+      "mode": "emit",
+      "next": "qa",
+      "handoff": "a2a"
+    },
+    {
+      "id": "qa",
+      "tag": "qa",
+      "skill": "plugin-tester",
+      "mode": "emit",
+      "next": "sre",
+      "handoff": "a2a"
+    },
+    {
+      "id": "sre",
+      "tag": "sre",
+      "skill": "plugin-publish",
+      "mode": "emit",
+      "next": "done",
+      "handoff": "complete"
+    }
+  ]
+}
