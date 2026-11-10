@@ -69,6 +69,13 @@
     "path": "qa/code-quality/pr",
     "description": "Pull Request 全流程管理：关联 Issue、代码审查、安全扫描、合并操作"
   },
+  "auto-review-pr": {
+    "name": "PR 自动审核（全自动）",
+    "agent_type": "qa",
+    "sub_scene": "code-quality",
+    "path": "qa/code-quality/auto-review-pr",
+    "description": "自动审核仓库所有 open PR：AI 逐文件审查→通过则自动合入（冲突自动解决）→按当前场景节点交办部署 Agent（命中 sre 则 sre，未命中回落 issue 并声明阻塞）；不通过则评论问题清单（不 close PR）→按场景节点交办 coding Agent 在源分支修复；PR 事件场景 A2A 前置不成立时以评论 + 报告落地。"
+  },
   "qa": {
     "name": "PR 审查与工作流质量审查",
     "agent_type": "qa",
