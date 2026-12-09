@@ -57,34 +57,14 @@ collect_lsblk() {
         return 1
     fi
 
-    local has_used=0
-    if lsblk -l -n -b -o NAME,MOUNTPOINT,FSTYPE,SIZE,USED >/dev/null 2>&1; then
-        has_used=1
+    local columns=NAME,MOUNTPOINT,FSTYPE,SIZE lsblk_output
+    if ! lsblk_output=$(lsblk --pairs -b -o "$columns,USED" 2>/dev/null); then
+        lsblk_output=$(lsblk --pairs -b -o "$columns" 2>/dev/null) || return 1
     fi
 
-    local lsblk_output
-    if [ "$has_used" -eq 1 ]; then
-        lsblk_output=$(lsblk -l -n -b -o NAME,MOUNTPOINT,FSTYPE,SIZE,USED 2>/dev/null)
-    else
-        lsblk_output=$(lsblk -l -n -b -o NAME,MOUNTPOINT,FSTYPE,SIZE 2>/dev/null)
-    fi
-
-    echo "$lsblk_output" | while IFS= read -r line; do
-        [ -z "$line" ] && continue
-        local name mountpoint fstype size_bytes used_bytes size used
-        if [ "$has_used" -eq 1 ]; then
-            name=$(echo "$line" | awk '{print $1}')
-            mountpoint=$(echo "$line" | awk '{print $2}')
-            fstype=$(echo "$line" | awk '{print $3}')
-            size_bytes=$(echo "$line" | awk '{print $4}')
-            used_bytes=$(echo "$line" | awk '{print $5}')
-        else
-            name=$(echo "$line" | awk '{print $1}')
-            mountpoint=$(echo "$line" | awk '{print $2}')
-            fstype=$(echo "$line" | awk '{print $3}')
-            size_bytes=$(echo "$line" | awk '{print $4}')
-            used_bytes=""
-        fi
+    local name mountpoint fstype size_bytes used_bytes size used
+    # --pairs quotes every value, including empty ones such as MOUNTPOINT="".
+    while IFS='"' read -r _ name _ mountpoint _ fstype _ size_bytes _ used_bytes _; do
         [ -z "$mountpoint" ] && continue
         [ -z "$fstype" ] && continue
         if is_pseudo_fstype "$fstype"; then
@@ -112,7 +92,7 @@ collect_lsblk() {
             dev_name="$name"
         fi
         echo "${dev_name}|${mountpoint}|${fstype}|${size}|${used}"
-    done
+    done <<< "$lsblk_output"
 }
 
 collect_fallback() {
