@@ -20,6 +20,13 @@
     "path": "coding/scaffolding/common-skill-creator",
     "description": "按需求创建通用 Agent Skill（五阶段流水线）：需求分析（Socratic 问答）→ 设计 → 生成 → 校验（Spec 规范 + 动态通用 lint 规则）→ 评估驱动迭代，产出合规 Skill 包。适用于任意领域，华为云专属场景用 huawei-cloud-skill-creator"
   },
+  "verify-feature-behavior": {
+    "name": "用户行为验收与复验",
+    "agent_type": "qa",
+    "sub_scene": "auto-testing",
+    "path": "qa/auto-testing/verify-feature-behavior",
+    "description": "对产品缺陷或 PR 改动先约定可观察的通过判据，再从用户入口重放基线与候选版本，交付复验步骤、实际结果和证据。"
+  },
   "common-skill-tester": {
     "name": "通用 Skill 三合一测试器",
     "agent_type": "qa",
