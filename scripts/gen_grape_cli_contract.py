@@ -43,7 +43,7 @@ GLOBAL_OPTIONS = {
 }
 
 VALUE_TYPE_RE = re.compile(r"^(TEXT|INTEGER|FLOAT|NUMBER|PATH|CHOICE)$", re.IGNORECASE)
-OPTION_LINE_RE = re.compile(r"^\s{2,}(-{1,2}[\w][\w,-]*)")
+OPTION_LINE_RE = re.compile(r"^\s{2,}(-{1,2}[\w-]+(?:,\s*-{1,2}[\w-]+)*)")
 BODY_FIELDS_RE = re.compile(r"Body fields:\s*(.*?)(?:Long JSON|$)", re.S)
 FIELD_ITEM_RE = re.compile(r"([A-Za-z_][\w]*)\s*(\*?)\s*\(([^)]*)\)")
 BODY_TAG_RE = re.compile(r"body:\s*(yes|no)")
@@ -90,10 +90,8 @@ def parse_help(cmd: str) -> dict:
         if not m:
             continue  # wrapped help continuation
         # e.g. "  --token, --grape-api-token, --grape_api_token TEXT   help..."
-        rest = line.strip()
-        names_part = rest.split()[0]
-        names = [n.strip() for n in names_part.split(",") if n.strip()]
-        tail_tokens = rest.split()[1:]
+        names = [name.strip() for name in m.group(1).split(",")]
+        tail_tokens = line[m.end():].split()
         takes_value = bool(tail_tokens) and bool(VALUE_TYPE_RE.match(tail_tokens[0]))
         for n in names:
             options[n] = {"value": takes_value}
