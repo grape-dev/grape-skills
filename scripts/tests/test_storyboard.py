@@ -32,6 +32,8 @@ class TestStoryboard(unittest.TestCase):
             ("8-9s", "8-9分钟", 1),
             ("8-9s", "8-9:30", 1),
             ("动作：抬起", "动作：  ", 1),
+            ("动作：抬起", "备注：动作：抬起", 1),
+            ("- 动作：抬起", "* 动作：抬起", 0),
         ]
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "story.md"
