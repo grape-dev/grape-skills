@@ -390,6 +390,13 @@ def main() -> int:
     ap.add_argument("--regen", action="store_true", help="regenerate the contract snapshot before scanning")
     args = ap.parse_args()
 
+    root = Path(args.root)
+    if not root.is_dir():
+        ap.error(f"scan root is not a directory: {root}")
+    scanned = sum(1 for _ in iter_reference_files(root))
+    if not scanned:
+        ap.error(f"no references/*.md files found under {root}")
+
     if args.regen:
         proc = subprocess.run([sys.executable, str(GEN_SCRIPT)], capture_output=True, text=True, timeout=300)
         if proc.returncode != 0:
@@ -397,9 +404,8 @@ def main() -> int:
             return 2
 
     contract = load_contract(Path(args.contract))
-    drifts = scan(Path(args.root), contract)
+    drifts = scan(root, contract)
 
-    scanned = sum(1 for _ in iter_reference_files(Path(args.root)))
     print(f"scanned {scanned} files under {args.root} against contract {contract['cli_version']} "
           f"({len(contract['commands'])} commands)")
     if not drifts:
