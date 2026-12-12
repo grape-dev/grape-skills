@@ -43,6 +43,7 @@ def read_srt(path, fps, warnings):
         raise ValueError("SRT is empty")
     blocks = re.split(r"\n[ \t]*\n+", raw.strip("\n"))
     cues, previous_start, covered_end, seen_ids = [], -1, 0, set()
+    covered_frame_end = 0
     for ordinal, block in enumerate(blocks, 1):
         lines = block.split("\n")
         if len(lines) < 2 or not CUE_ID.fullmatch(lines[0]):
@@ -72,9 +73,9 @@ def read_srt(path, fps, warnings):
             warning(warnings, "long_gap", f"Gap before subtitle is {(start - covered_end) / 1000:g} seconds; confirm it is intentional", ordinal)
         start_frame = nearest_frame(start, fps)
         end_frame = max(start_frame + 1, nearest_frame(end, fps))
-        if cues and start_frame < max(c["endFrame"] for c in cues):
-            if start >= covered_end:
-                warning(warnings, "frame_overlap", "Frame rounding creates an overlap; inspect this boundary", ordinal)
+        if start_frame < covered_frame_end and start >= covered_end:
+            warning(warnings, "frame_overlap", "Frame rounding creates an overlap; inspect this boundary", ordinal)
+        covered_frame_end = max(covered_frame_end, end_frame)
         cues.append({
             "index": ordinal, "sourceId": cue_id, "text": text,
             "startMs": start, "endMs": end,
