@@ -108,6 +108,17 @@ class TestIssue157Drift(unittest.TestCase):
         for opt in ("--category", "--feedback_kind", "--title", "--description"):
             self.assertIn(opt, drifts[0])
 
+    def test_json_body_fields_with_both_option_separators(self):
+        for separator in (" ", "="):
+            with self.subTest(separator=separator):
+                command = "grape feedback submit --json" + separator
+                valid = command + """'{"category":"suggestion","title":"t","description":"d"}'"""
+                self.assertEqual(run_scan(f"```bash\n{valid}\n```\n"), [])
+                invalid = valid.replace('"category"', '"unknown_field"')
+                drifts = run_scan(f"```bash\n{invalid}\n```\n")
+                self.assertEqual(len(drifts), 1)
+                self.assertIn("unknown-body-field", drifts[0])
+
     def test_correct_json_form_no_drift(self):
         md = ("```bash\n"
               "grape feedback submit --json '{\"category\":\"suggestion\",\"title\":\"t\",\"description\":\"d\"}'\n"
