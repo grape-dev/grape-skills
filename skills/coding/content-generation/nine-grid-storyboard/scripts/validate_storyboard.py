@@ -25,8 +25,9 @@ REQUIRED_FIELDS = (
     "声音/台词：",
 )
 TIME_RE = re.compile(
-    r"时间范围：\s*(\d+(?:\.\d+)?)\s*(?:s|秒)?\s*[-–—]\s*(\d+(?:\.\d+)?)\s*(?:s|秒)?",
-    re.IGNORECASE,
+    r"时间范围：[ \t]*(\d+(?:\.\d+)?)[ \t]*(?:s|秒)?[ \t]*[-–—][ \t]*"
+    r"(\d+(?:\.\d+)?)[ \t]*(?:s|秒)?[ \t]*$",
+    re.IGNORECASE | re.MULTILINE,
 )
 BANNED_PHRASES = (
     "camera pans across the grid",
@@ -70,7 +71,10 @@ def main() -> int:
     times: list[tuple[float, float]] = []
 
     for index, block in enumerate(blocks, 1):
-        missing = [field for field in REQUIRED_FIELDS if field not in block]
+        missing = [
+            field for field in REQUIRED_FIELDS
+            if not re.search(re.escape(field) + r"[^\S\n]*\S", block)
+        ]
         if missing:
             errors.append(f"SHOT-{index:02d} is missing fields: {', '.join(missing)}")
 
