@@ -77,8 +77,7 @@ grape git-repo contents --owner {owner} --repo {repo} --path README.md --raw
 grape git-repo branches --owner {owner} --repo {repo} --per_page 50 --json-out
 grape git-repo commits --owner {owner} --repo {repo} --per_page 20 --json-out
 
-# 关闭任务（Issue 关闭后刷新任务状态，接口幂等）
-grape tasks close --json '{"repo_key":"{owner}/{repo}","issue_number":{n}}'
+# 关闭 Issue 后按 runbook 用 tasks complete 收尾当前任务。
 
 # A2A 交办（coding / vod / sre 等，专属命令）
 grape a2a handoff --json '{"agent":"coding","payload":{...}}'

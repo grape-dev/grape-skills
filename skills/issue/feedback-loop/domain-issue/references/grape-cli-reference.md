@@ -92,7 +92,7 @@ grape git push origin feat/issue-5
 | `grape tasks complete --json '{"result_text":"...","next_step":"done","actions":[...],"conclusion":"...","artifacts":[...],"issue_summary":"..."}'` | 任务完成自报（会话 token 自动定位，无需 --task_id）|
 | `grape tasks notify` | 通知（等待人工确认等场景）|
 
-> ⚠️ `tasks` 组命令面（0.3.3 实测 `grape tasks --help`）仅为 `complete` / `current` / `notify` / `wait`——`tasks mine` / `start` / `status` / `close` / `clarify` **不存在**（v2.1.0 契约已移除）；`tasks create` 亦不存在——建任务用 `issues create`；轮询终态用 `tasks wait --task_id <id>`（或 `issues pipeline` 查流水线）。不得使用上述不存在命令。
+> ⚠️ `tasks` 组命令面（0.3.3 实测 `grape tasks --help`）仅为 `complete` / `current` / `notify` / `wait`——`tasks mine` / `start` / `status` / `close` / `clarify` **不存在**（v2.1.0 契约已移除）；`tasks create` 亦不存在——建任务用 `issues create`；轮询终态用 `tasks wait --task-id <id>`（或 `issues pipeline` 查流水线）。不得使用上述不存在命令。
 
 ### A2A 交办
 

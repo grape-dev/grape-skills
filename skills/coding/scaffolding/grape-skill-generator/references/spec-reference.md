@@ -166,11 +166,7 @@ grape git-repo issues comments create --owner {owner} --repo {repo} --number {n}
 ```bash
 # Agent（tk_）自动反馈：服务端从 GRAPE_SESSION_TOKEN 反查仓库/任务/agent/技能/event_seq，
 #   Agent 只需给 category/title/description/feedback_kind；event_seq 无需传（JWT/API Key 才靠它兜底）
-grape feedback submit \
-  --category suggestion \          # bug / suggestion / question / other
-  --feedback_kind cli_ux \         # cli_ux / skill_quality / token_waste / other
-  --title "..." \
-  --description "..."             # 具体可执行，不含 token/密钥/内部路径
+grape feedback submit --json '{"category": "suggestion", "feedback_kind": "cli_ux", "title": "...", "description": "..."}'
 ```
 > ⚠️ **token 反查机制**：服务端 `_resolve_token_task_context` 通过 tk_ 的 `session_key`（= agent_tasks.id）反查 `event_seq/skill/runtime_id/repo_key`（`src/api/routes/feedback.py`），**不信任请求体**——Agent 路径不填 event_seq，也无需感知；若 CLI 契约将 `--event_seq` 显式必填，留 0/空即可。
 

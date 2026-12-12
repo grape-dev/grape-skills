@@ -52,7 +52,7 @@ grape git-repo issues comments list --owner "$REPO_OWNER" --repo "$REPO_NAME" --
 grape issues list --owner "$REPO_OWNER" --repo "$REPO_NAME" --json-out
 grape git-repo pulls list --owner "$REPO_OWNER" --repo "$REPO_NAME" --state all --per_page 10 --json-out
 ```
-- ⚠️ **重复判断命令注解**：用上面的 `issues list --state all`（含 open/closed）即可；**不要用 `issues mine` / `tasks mine`**（那是"我的任务"视图，不是历史全貌，命令也不属 issues 组）。
+- ⚠️ **重复判断命令注解**：用 `issues list --status all`（含 open/closed）即可；**不要用 `issues mine` / `tasks mine`**（那是"我的任务"视图，不是历史全貌，命令也不属 issues 组）。
 - 已处理/已解决/重复 → 发一条说明评论（Step 4c 模板）→ **进入 Step 6，`next_step=reply_comment`**。
 - 否则继续 Step 3。
 

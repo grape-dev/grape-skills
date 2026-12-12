@@ -52,7 +52,7 @@ tools:
 | CLI 可用 | `grape --version` | ≥0.3.2 | **自愈**：按 `references/grape-cli-installation.md` 自动安装/升级（`pip install git+https://gitcode.com/grape-dev/grape-cli.git`，加 `timeout 300` 防无输出误判）→ 装好再验证一次；仍不可用 → 输出「前置检查未通过：<原因>」并结束任务 |
 | 契约刷新 | `grape refresh` | 拉取最新契约成功 | **重试** ≤2 次；仍失败（网络异常）→ 继续（回退内置快照），并在执行中留意命令是否报"不识别"——不识别时再 refresh |
 | 任务上下文 | `grape tasks current --json-out` + `grape issues detail --json-out` | 拿到任务与 Issue 全貌 | ISSUE 缺失 → 用 `git-repo issues get` 定位；定位不到 → STOP（不执行写操作）|
-| 项目知识基线 | `grape knowledge context --repo … --agent_type issue --json-out` | 返回基线摘要 | 标注「无基线」/`[degraded]` → 降级分析（README + git-repo），不阻塞流程 |
+| 项目知识基线 | 读取 prompt 内联的项目知识基线 | 已提供基线摘要 | 标注「无基线」/`[degraded]` → 降级分析（README + git-repo），不阻塞流程 |
 | 瞬时失败（网络/限流）| — | — | **重试**：自动重试 ≤3 次（退避 1s/2s/4s）|
 
 > 本技能无外部凭据类前置——token 由平台注入，不要求用户配置任何东西。
@@ -84,7 +84,7 @@ tools:
 | 用户提问 / @提及 | 路径 A：知识基线答复（comment-guide 格式）|
 | 要求启动开发/实现功能 | 路径 B：评级确认 → ready 生成 Spec + A2A coding；未 ready 按评级处理 |
 | 评论补充信息 | 路径 C：重新四维分析 → 更新评级 → 按新评级执行 |
-| 请求关闭 Issue | 路径 D：验证已实现（commits/pulls）→ 关闭 + tasks close；未实现 → 回复进展 |
+| 请求关闭 Issue | 路径 D：验证已实现（commits/pulls）→ 关闭 Issue 后按 Step 10 收尾；未实现 → 回复进展 |
 | 质疑分配 / Spec 修改 / 确认 Spec | 路径 E：核对 CODEOWNERS / Spec 版本 +1 重发布 / A2A 通知 coding |
 | 依赖不清晰（需求边界无法确定）| 路径 F：A2A 交办 vod（需求引导收敛后回 issue 流程）|
 | 要求部署 / 发布 / 本地部署验证（评论含「部署」「发布」「sre」等语义）| 路径 G：A2A 交办 sre（payload context 写明部署方式偏好——见 runbook Step 8 备注）|

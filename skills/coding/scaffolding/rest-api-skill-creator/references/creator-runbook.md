@@ -24,7 +24,7 @@ grape tasks current --json-out               # A2A payload 在这里（需求描
 
 ```bash
 # 检查目标仓库 skills/ 目录是否已有同名 skill：
-grape git-repo tree --owner "$REPO_OWNER" --repo "$REPO_NAME" --path skills --json-out | head -80
+grape git-repo contents --owner "$REPO_OWNER" --repo "$REPO_NAME" --path skills --json-out
 # 远程已存在 → 回复「已存在——可复用/更新」——不重复造；不存在 → 继续
 ```
 

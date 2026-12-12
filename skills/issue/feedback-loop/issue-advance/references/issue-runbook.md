@@ -28,9 +28,7 @@ grape git-repo pulls list --owner "$REPO_OWNER" --repo "$REPO_NAME" --state all 
 ## Step 2 · 项目知识基线（必做；无基线才降级）
 
 ```bash
-grape knowledge context --repo "$ACCOUNT/$REPO_NAME" --agent_type issue --json-out
-# 需要全文时（路径取自 context 结果）：
-grape knowledge content --repo "$ACCOUNT/$REPO_NAME" --file "{path}" --json-out
+# 先读取 prompt 内联的项目知识基线。
 # 降级（仅当标注「无项目知识基线」/ [degraded]）：
 grape git-repo repo --owner "$REPO_OWNER" --repo "$REPO_NAME" --json-out
 grape git-repo tree --owner "$REPO_OWNER" --repo "$REPO_NAME" --depth 2 --json-out
@@ -123,9 +121,8 @@ grape a2a handoff --json '{"agent":"coding","payload":{"repository":"$ACCOUNT/$R
 # 关闭前验证是否已实现：
 grape git-repo commits --owner "$REPO_OWNER" --repo "$REPO_NAME" --per_page 20 --json-out
 grape git-repo pulls list --owner "$REPO_OWNER" --repo "$REPO_NAME" --state all --json-out
-# 已实现 → 关闭 + 刷新任务（必做）：
+# 已实现 → 关闭 Issue，当前任务在 Step 10 统一收尾：
 grape git-repo issues update --owner "$REPO_OWNER" --repo "$REPO_NAME" --number "$ISSUE_NUMBER" --json '{"state":"closed"}'
-grape tasks close --json '{"repo_key":"$ACCOUNT/$REPO_NAME","issue_number":$ISSUE_NUMBER}'
 # 里程碑（仅 Issue 正文明确提及版本号时）：
 grape git-repo issues update --owner "$REPO_OWNER" --repo "$REPO_NAME" --number "$ISSUE_NUMBER" --json '{"milestone_id":{id}}'
 ```
@@ -161,5 +158,5 @@ grape tasks complete --json '{
 | `pulls list` / `commits` 返回空 | 属正常（无 PR/无提交）——按「未实现」分支处理，不报错 |
 | 401 凭据失效 | 说明「凭据已失效」即可，不换 token（安全硬约束⑤）|
 | 403 账户/平台管理类 | 说明需管理员配置/`grape_` 级凭据，本技能不涉及——不绕行 |
-| `knowledge context` 返回空/degraded | 降级 README + git-repo 分析并标注 `[degraded]`，不阻塞 |
+| 内联基线缺失或标注 degraded | 降级 README + git-repo 分析并标注 `[degraded]`，不阻塞 |
 | 报「契约过期/命令不识别」| 先 `grape refresh` 再重试（前置门②）|
