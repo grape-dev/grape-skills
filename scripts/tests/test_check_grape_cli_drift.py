@@ -166,6 +166,15 @@ class TestOtherDriftKinds(unittest.TestCase):
         self.assertEqual(len(drifts), 1)
         self.assertIn("unexpected-arg", drifts[0])
 
+    def test_local_wait_command(self):
+        contract = chk.load_contract(chk.DEFAULT_CONTRACT)
+        command = "grape tasks wait --task-id 9 --timeout 120 --interval 3 --json-out"
+        self.assertEqual(chk.validate_command(Path("example.md"), 1, "block", command, contract), [])
+        bad = command.replace("--interval", "--unknown")
+        errors = chk.validate_command(Path("example.md"), 1, "block", bad, contract)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("unknown-option", str(errors[0]))
+
     def test_line_numbers_reported(self):
         md = "```bash\ngrape issues list --owner o --repo r --json-out\ngrape issues list --state all\n```\n"
         with tempfile.TemporaryDirectory() as td:

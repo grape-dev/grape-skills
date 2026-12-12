@@ -71,6 +71,9 @@ def list_commands() -> list[str]:
             cmds.append(line)  # path after the executable (note: `grape auth ...` group is literally named "grape")
     if not cmds:
         raise RuntimeError("`grape commands` returned no parsable commands")
+    # The CLI injects this local polling command after loading the API schema.
+    if "tasks current" in cmds and "tasks wait" not in cmds:
+        cmds.append("tasks wait")
     return cmds
 
 

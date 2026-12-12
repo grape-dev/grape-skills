@@ -28,7 +28,7 @@ grape commands     # 验证命令树可用
 - Token scope 分类：
   - `session_only`：仅 `tk_` 可用（git-repo 全部、tasks current、tasks notify）
   - `dual`：`tk_` 和 `grape_` 均可（issues detail/events/list、tasks complete、a2a handoff）
-  - `user_only`：仅 `grape_`/JWT（issues create/start/cancel/clarify、issues mine）
+  - `user_only`：仅 `grape_`/JWT（issues create/start/cancel、issues mine）
 
 ---
 
@@ -42,7 +42,7 @@ grape issues detail --owner {owner} --repo {repo} --number {n} --json-out   # Is
 grape issues events --owner {owner} --repo {repo} --number {n} --json-out    # Issue 事件流
 grape issues pipeline --owner {owner} --repo {repo} --number {n} --json-out  # Issue 路线图（查重复 A2A）
 grape events detail --seq {seq} --json-out                              # 读取 A2A 交接 payload
-grape issues clarify --issue_id ${GRAPE_ISSUE_ID:-{issue_id}} --json '{"message":"..."}'  # 向上游提问（--issue_id 优先用注入的 $GRAPE_ISSUE_ID，未注入才从 issues detail 的 id 取）
+# 需要追问时按 runbook 使用下方 Issue 评论命令或交回 vod 澄清。
 ```
 
 ### GitCode Issue 操作
@@ -173,7 +173,6 @@ grape refresh               # 重拉最新契约
 | `ProgressBody` | tasks notify | — | `assignee`, `issue_number`, `repo_key`, `task_description` |
 | `CompleteBody` | tasks complete | — | `result_text`, `next_step`, `task_id`, `actions`, `artifacts`, `conclusion`, `issue_summary` |
 | `A2AHandoffBody` | a2a handoff | — | `agent`, `payload` |
-| `ClarifyBody` | issues clarify | — | `message` |
 | Free-form JSON | issues create | — | `title`, `description`, `assignee`, `scene_id`, `is_subtask_mode`（任意字段） |
 
 ### 参数命名规则

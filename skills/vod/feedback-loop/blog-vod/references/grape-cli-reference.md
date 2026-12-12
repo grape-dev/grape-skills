@@ -45,9 +45,9 @@ grape tasks complete --json '{...}'               # 任务收尾（4.8 结构）
 |------|------|
 | `grape api` | 已移除——平台 API 直连通道取消，一律走具体命令 |
 | `grape git <verb>` | 透传类命令不存在（可能落入 shell/怪异输出）——用 `grape git-repo ...` 具体命令 |
-| `grape tasks close / mine / start / status / clarify` | tasks 组仅有 complete/current/notify/wait（实测 0.3.3——wait 存在，轮询终态用 `tasks wait --task_id <id>`）|
+| `grape tasks close / mine / start / status / clarify` | tasks 组仅有 complete/current/notify/wait（实测 0.3.3——wait 存在，轮询终态用 `tasks wait --task-id <id>`）|
 | `grape knowledge context / content` | 知识基线命令不存在——基线由服务端 prompt 内联注入 |
-| `grape events detail --event_id` | `--event_id` 参数**不存在**（--help 示例文本是旧写法误导——实测 0.3.3 Options 只有 `--seq`）——正确写法 `--seq {seq}` |
+| events detail 的 `--event_id` 参数 | 请用 `grape events detail --seq {seq}`（--help 示例文本是旧写法误导——实测 0.3.3 Options 只有 `--seq`） |
 | `grape git-repo branches delete` | 无删除接口——仅 branches list 可查，删除需人工 |
 
 > 警示表是防误用设计：正文只写真实命令，遇到上表命令 = 写错/过期习惯，按对应真实命令执行。

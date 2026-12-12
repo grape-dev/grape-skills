@@ -20,7 +20,7 @@
 
 ```bash
 # 列仓库 skills/ 目录（判断同名 skill 是否已存在）
-grape git-repo tree --owner "${REPO_FULL_NAME%/*}" --repo "${REPO_FULL_NAME#*/}" --path skills --json-out
+grape git-repo contents --owner "${REPO_FULL_NAME%/*}" --repo "${REPO_FULL_NAME#*/}" --path skills --json-out
 ```
 
 ### 3.2 创建 PR（Step 4，脚本封装）

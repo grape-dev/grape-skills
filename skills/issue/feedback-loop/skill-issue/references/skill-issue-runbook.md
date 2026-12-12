@@ -46,7 +46,7 @@ grape git-repo issues list --owner "$REPO_OWNER" --repo "$REPO_NAME" --state ope
 - 无基线 / `[degraded]` → 降级分析（README + git-repo contents），不阻塞：
 ```bash
 grape git-repo contents --owner "$REPO_OWNER" --repo "$REPO_NAME" --path README.md --json-out
-grape git-repo tree --owner "$REPO_OWNER" --repo "$REPO_NAME" --path skills --json-out | head -60
+grape git-repo contents --owner "$REPO_OWNER" --repo "$REPO_NAME" --path skills --json-out
 ```
 
 ## 步骤 3 · 深度可开发性分析（⚠️ 每次处理都执行）

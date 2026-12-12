@@ -138,7 +138,7 @@ grape a2a handoff --json '{
 grape git log --oneline -20 --all                                     # 本地裸库核对合并历史
 grape git-repo commits --owner "$REPO_OWNER" --repo "$REPO_NAME" --per_page 20 --json-out   # 平台 commit
 ```
-- 已实现 → 回复说明已实现（引用 commit sha）并建议关闭；用户是请求关闭 → 关 + `grape tasks close`。
+- 已实现 → 回复说明已实现（引用 commit sha）并建议关闭；用户是请求关闭 → 关闭 Issue，按收尾步骤完成当前任务。
 - 未实现 → 继续分析/动作。
 
 **② 发评论**：按 `references/comment-guide.md` 格式，body 以 `[issue agent]` 开头，基于知识基线与分析结论。

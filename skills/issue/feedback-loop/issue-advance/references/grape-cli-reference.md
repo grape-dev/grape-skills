@@ -43,10 +43,7 @@ grape --version      # 确认版本
 
 ### 3.2 知识与项目上下文
 
-| 命令 | 用途 |
-|------|------|
-| `grape knowledge context --repo {owner}/{repo} --agent_type issue --json-out` | 合并注入上下文（项目知识基线等） |
-| `grape knowledge content --repo {owner}/{repo} --file {path} --json-out` | 读取知识文件全文 |
+读取 prompt 内联的项目知识基线。缺失时按 runbook Step 2 降级。
 
 ### 3.3 GitCode Issue 读取
 
@@ -79,7 +76,6 @@ grape --version      # 确认版本
 | 命令 | 用途 |
 |------|------|
 | `grape tasks notify --json '{"assignee":"...","repo_key":"{owner}/{repo}","issue_number":{n},"task_description":"..."}'` | 任务上报/重派（处理结束、责任人确定后必做；接口幂等） |
-| `grape tasks close --json '{"repo_key":"{owner}/{repo}","issue_number":{n}}'` | 关闭 Issue 的任务（关闭 Issue 后必做） |
 
 ### 3.7 任务完成与 A2A 交接
 
@@ -96,7 +92,6 @@ grape --version      # 确认版本
 | `CommentBody` | `git-repo issues comments create` | `body` | — |
 | `LabelCreateBody` | `git-repo labels create` | — | `name`, `color` |
 | `NotifyBody` | `tasks notify` | — | `assignee`, `issue_number`, `repo_key`, `task_description` |
-| `CloseBody` | `tasks close` | — | `issue_number`, `repo_key` |
 | `A2AHandoffBody` | `a2a handoff` | — | `agent`, `payload` |
 | `CompleteBody` | `tasks complete` | — | `actions`, `artifacts`, `conclusion`, `issue_summary`, `next_step`, `result_text`, `task_id` |
 

@@ -56,17 +56,16 @@ grape git-repo issues list --owner XOcto --repo grape-cli
 | 命令 | 说明 |
 |------|------|
 | `grape git-repo pulls list --owner <o> --repo <r>` | PR 列表 |
-| `grape git-repo pulls create --owner <o> --repo <r> --head <源分支> --base <目标分支> --json '<{...}>'` | 创建 PR（--head 源 / --base 目标 / --json 含 title、description、close_related_issue） |
+| `grape git-repo pulls create --owner <o> --repo <r> --json "$PR_JSON"` | 创建 PR（JSON 中填写 head、base、title、body 和关联 Issue） |
 | `grape git-repo pulls get --owner <o> --repo <r> --number <n>` | PR 详情 |
 | `grape git-repo pulls merge --owner <o> --repo <r> --number <n>` | 合并 PR |
 | `grape git-repo pulls files --owner <o> --repo <r> --number <n>` | PR 变更文件 |
 
 ```bash
-# 建 PR 示例（分支 feat/issue-5 → 基线主分支 main/master，两皆无取远端默认分支）
+# 示例使用 Issue 5。按实际 Issue 编号、源分支和目标分支替换下方值，确认需自动关闭关联 Issue 后再执行。
 # ⚠️ 参数面以 `grape git-repo pulls create --help` 实测为准（0.3.3 惯例，勿盲抄占位）
 grape git-repo pulls create --owner "$REPO_OWNER" --repo "$REPO_NAME" \
-  --head "feat/issue-$ISSUE_NUMBER" --base main \
-  --json '{"title":"<Domain>Swarm 领域二次开发实施","description":"<C3 设计摘要 + 交付物清单>","close_related_issue":true}'
+  --json '{"head":"feat/issue-5","base":"main","title":"领域二次开发实施","body":"设计摘要和交付物清单","related_issue_nums":[5],"auto_close_issues":true}'
 ```
 
 ### 仓库操作
@@ -100,7 +99,7 @@ grape git push origin feat/issue-5
 | `grape tasks complete --json '{"result_text":"...","next_step":"done","actions":[...],"conclusion":"...","artifacts":[...],"issue_summary":"..."}'` | 任务完成自报（会话 token 自动定位，无需 --task_id）|
 | `grape tasks notify` | 通知（等待人工确认等场景）|
 
-> ⚠️ `tasks` 组命令面（0.3.3 实测 `grape tasks --help`）仅为 `complete` / `current` / `notify` / `wait`——`tasks mine` / `start` / `status` / `close` / `clarify` **不存在**（v2.1.0 契约已移除）；`tasks create` 亦不存在——建任务用 `issues create`；轮询终态用 `tasks wait --task_id <id>`（或 `issues pipeline` 查流水线）。不得使用上述不存在命令。
+> ⚠️ `tasks` 组命令面（0.3.3 实测 `grape tasks --help`）仅为 `complete` / `current` / `notify` / `wait`——`tasks mine` / `start` / `status` / `close` / `clarify` **不存在**（v2.1.0 契约已移除）；`tasks create` 亦不存在——建任务用 `issues create`；轮询终态用 `tasks wait --task-id <id>`（或 `issues pipeline` 查流水线）。不得使用上述不存在命令。
 
 ### A2A 交办
 
