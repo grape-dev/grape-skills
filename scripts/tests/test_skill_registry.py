@@ -47,10 +47,21 @@ class TestSkillRegistry(unittest.TestCase):
                 self.assertTrue(nodes)
                 ids = {node["id"] for node in nodes}
                 self.assertEqual(len(ids), len(nodes), "Duplicate node ID")
+                by_id = {node["id"]: node for node in nodes}
                 for node in nodes:
                     with self.subTest(node=node["id"]):
                         self.assertIn(node["skill"], self.registry)
                         self.assertIn(node["handoff"], ("a2a", "complete"))
-                        if node["handoff"] == "complete" and node.get("next") in (None, "done"):
+                        if node["handoff"] == "complete":
+                            self.assertIn(node.get("next"), (None, "done"))
                             continue
                         self.assertIn(node["next"], ids)
+
+                # Each declared route must eventually reach a terminal handoff.
+                for start in ids:
+                    current = start
+                    seen = set()
+                    while current in by_id and by_id[current]["handoff"] == "a2a":
+                        self.assertNotIn(current, seen, f"Cycle from {start} at {current}")
+                        seen.add(current)
+                        current = by_id[current]["next"]
