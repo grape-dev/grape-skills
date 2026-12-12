@@ -25,8 +25,9 @@ REQUIRED_FIELDS = (
     "声音/台词：",
 )
 TIME_RE = re.compile(
-    r"时间范围：\s*(\d+(?:\.\d+)?)\s*(?:s|秒)?\s*[-–—]\s*(\d+(?:\.\d+)?)\s*(?:s|秒)?",
-    re.IGNORECASE,
+    r"(\d+(?:\.\d+)?)[ \t]*(?:s|秒)?[ \t]*[-–—][ \t]*"
+    r"(\d+(?:\.\d+)?)[ \t]*(?:s|秒)?[ \t]*$",
+    re.IGNORECASE | re.MULTILINE,
 )
 BANNED_PHRASES = (
     "camera pans across the grid",
@@ -37,8 +38,8 @@ BANNED_PHRASES = (
 )
 
 
-def parse_time(block: str) -> tuple[float, float] | None:
-    match = TIME_RE.search(block)
+def parse_time(value: str) -> tuple[float, float] | None:
+    match = TIME_RE.fullmatch(value)
     if not match:
         return None
     return float(match.group(1)), float(match.group(2))
@@ -70,11 +71,16 @@ def main() -> int:
     times: list[tuple[float, float]] = []
 
     for index, block in enumerate(blocks, 1):
-        missing = [field for field in REQUIRED_FIELDS if field not in block]
+        fields = {}
+        for line in block.splitlines():
+            label, separator, value = re.sub(r"^\s*[-*+]?\s*", "", line).partition("：")
+            if separator:
+                fields[label + separator] = value.strip()
+        missing = [field for field in REQUIRED_FIELDS if not fields.get(field)]
         if missing:
             errors.append(f"SHOT-{index:02d} is missing fields: {', '.join(missing)}")
 
-        time = parse_time(block)
+        time = parse_time(fields.get("时间范围：", ""))
         if time is None:
             errors.append(f"SHOT-{index:02d} has no parseable continuous time range.")
             continue
