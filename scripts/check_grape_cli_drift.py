@@ -284,7 +284,9 @@ def _validate_segment(path: Path, line_no: int, source: str, command_text: str,
             name, eq, inline_val = tok.partition("=")
             if name in options:
                 takes_value = options[name]["value"]
-                if takes_value and not eq:
+                if name == "--json" and takes_value and eq:
+                    drifts.extend(check_json_body(path, line_no, inline_val, body_fields))
+                elif takes_value and not eq:
                     value, consumed = consume_option_value(rest, i)
                     if consumed:
                         i += consumed
