@@ -29,6 +29,8 @@ class TestSkillRegistry(unittest.TestCase):
         self.assertTrue(self.registry)
         for key, entry in self.registry.items():
             with self.subTest(skill=key):
+                for field in ("name", "description"):
+                    self.assertTrue(entry[field].strip(), f"Blank {field}")
                 path = Path(entry["path"])
                 self.assertFalse(path.is_absolute())
                 self.assertNotIn("..", path.parts)
@@ -43,25 +45,31 @@ class TestSkillRegistry(unittest.TestCase):
         self.assertTrue(scenes)
         for scene in scenes:
             with self.subTest(scene=scene.parent.name):
-                nodes = read_json(scene)["nodes"]
-                self.assertTrue(nodes)
+                config = read_json(scene)
+                self.assertIn(config.get("onboarding", "repo-onboarding"), self.registry)
+                nodes = config["nodes"]
+                self.assertGreaterEqual(len(nodes), 2)
                 ids = {node["id"] for node in nodes}
                 self.assertEqual(len(ids), len(nodes), "Duplicate node ID")
+                self.assertNotIn("done", ids, "Reserved terminal ID")
                 by_id = {node["id"]: node for node in nodes}
                 for node in nodes:
                     with self.subTest(node=node["id"]):
+                        self.assertTrue(node["id"].strip())
                         self.assertIn(node["skill"], self.registry)
+                        self.assertEqual(node["tag"], self.registry[node["skill"]]["agent_type"])
+                        self.assertEqual(node["mode"], "emit")
                         self.assertIn(node["handoff"], ("a2a", "complete"))
                         if node["handoff"] == "complete":
-                            self.assertIn(node.get("next"), (None, "done"))
+                            self.assertEqual(node.get("next"), "done")
                             continue
                         self.assertIn(node["next"], ids)
 
-                # Each declared route must eventually reach a terminal handoff.
-                for start in ids:
-                    current = start
-                    seen = set()
-                    while current in by_id and by_id[current]["handoff"] == "a2a":
-                        self.assertNotIn(current, seen, f"Cycle from {start} at {current}")
-                        seen.add(current)
-                        current = by_id[current]["next"]
+                # The runtime enters at nodes[0] and follows a single next edge.
+                current = nodes[0]["id"]
+                seen = set()
+                while current != "done":
+                    self.assertNotIn(current, seen, f"Cycle at {current}")
+                    seen.add(current)
+                    current = by_id[current]["next"]
+                self.assertEqual(ids, seen, "Unreachable scene nodes")
