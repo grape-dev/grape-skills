@@ -16,11 +16,13 @@ def _read_skill_md(skill_dir):
     md_path = os.path.join(skill_dir, "SKILL.md")
     if not os.path.exists(md_path):
         return "", "", "", False
-    content = open(md_path, encoding="utf-8", errors="ignore").read()
-    if content.startswith("---") and content.count("---") >= 2:
-        parts = content.split("---", 2)
-        fm = parts[1] if len(parts) > 1 else ""
-        body = parts[2] if len(parts) > 2 else ""
+    with open(md_path, encoding="utf-8-sig", errors="ignore") as handle:
+        content = handle.read()
+    # Only a standalone marker closes the header. Values may contain "---".
+    header = re.match(r"\A---[ \t]*\n(.*?)^---[ \t]*$", content, re.M | re.S)
+    if header:
+        fm = header.group(1)
+        body = content[header.end():]
     else:
         fm = ""
         body = content
