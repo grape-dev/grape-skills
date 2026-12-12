@@ -146,10 +146,22 @@ def extract_candidates(path: Path, known_groups: set[str]):
     block: list[tuple[int, str]] = []
     doc_lines: list[tuple[int, str]] = []
 
+    quote_prefix = re.compile(r"^(?:[ ]{0,3}>[ \t]?)+")
+    quoted = False
     for line_no, raw in raw_lines:
+        # Remove Markdown markers before joining continued shell commands.
+        # Preserve ordinary shell redirection inside unquoted fences.
+        prefix = quote_prefix.match(raw)
+        if prefix and (fence is None or quoted):
+            raw = raw[prefix.end():]
+        elif quoted and fence is not None:
+            # Leaving a blockquote implicitly closes its fenced code block.
+            candidates.extend((ln, t, "code") for ln, t in command_candidates_from_code_block(block))
+            fence, block, quoted = None, [], False
         m = FENCE_RE.match(raw)
         if m and (fence is None or raw.strip().startswith(fence)):
             if fence is None:
+                quoted = bool(prefix)
                 fence = m.group(2)[:3]
                 block = []
             else:
